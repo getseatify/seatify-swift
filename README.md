@@ -1,5 +1,8 @@
 # Seatify for Swift
 
+[![Swift versions](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fgetseatify%2Fseatify-swift%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/getseatify/seatify-swift)
+[![Platforms](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fgetseatify%2Fseatify-swift%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/getseatify/seatify-swift)
+
 The Seatify Swift SDK keeps the Seatify license of a macOS or iOS application valid. It also starts trials and checks for updates. Every answer from Seatify is verified against the signing keys that the application embeds.
 
 ## Requirements
