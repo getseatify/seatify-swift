@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/update?version=1.0.0&platform=darwin&arch=arm64",
+    "license_key": "NOT-A-LICENSE-KEY",
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "a45c3ba3-2507-4fa4-87c8-a540735031b6",
+    "body": null
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 401,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 12:15:03 GMT",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "44"
+    },
+    "body": "{\"message\":\"The license key is not valid.\"}\n"
+  }
+}

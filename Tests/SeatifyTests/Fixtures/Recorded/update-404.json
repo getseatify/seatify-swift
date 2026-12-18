@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://dist.seatify.test/v1/products/zzzzzzzzzzzzzzzz/update?version=1.0.0&platform=darwin&arch=arm64",
+    "license_key": null,
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "318f4b0a-a281-4256-beb0-941805aa58b2",
+    "body": null
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 404,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 12:15:03 GMT",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "41"
+    },
+    "body": "{\"message\":\"The product was not found.\"}\n"
+  }
+}

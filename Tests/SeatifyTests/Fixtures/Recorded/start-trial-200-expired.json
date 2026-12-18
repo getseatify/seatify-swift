@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://license.seatify.test/v1/licenses/start-trial",
+    "publishable_key": "sfy_pk_98e8mowp0cwc9a9hrj2qyjr0",
+    "signing_key_id": "x97emkd6032qy3si",
+    "nonce": "09c0bc55-6b47-432d-bbbf-22035703c635",
+    "body": {
+      "device": {
+        "fingerprint": "seed-trial-device-09"
+      }
+    }
+  },
+  "signing_public_key": "yQLNqkOHz7KYAllnJlRiX99TKzSUrfaFeDSjYwxE19M=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Thu, 17 Dec 2026 13:10:04 GMT",
+      "digest": "sha-256=YnnNtFPoLGaCrfiDtDArWqDdR9HlZz9B/3WOInU3GGU=",
+      "seatify-nonce": "09c0bc55-6b47-432d-bbbf-22035703c635",
+      "seatify-signature": "keyid=\"x97emkd6032qy3si\", algorithm=\"ed25519\", signature=\"obfci2DC9+XO7+6BdT+Co6EKK5rm41HdGV0+wqo/zbxmsUq85IzABgd8TB8PxvR9/H8I1u8K5vFd6jPAx3Q1CQ==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "10",
+      "x-ratelimit-remaining": "7",
+      "content-length": "558"
+    },
+    "body": "{\"valid\":false,\"status\":\"expired\",\"expired\":true,\"reason\":\"expired\",\"license\":{\"id\":\"s5v6tj893gav1pdq\",\"name\":null,\"expires_at\":\"2026-11-21T00:00:00Z\",\"activated_at\":\"2026-11-07T00:00:00Z\",\"trial\":true},\"entitlements\":[],\"limits\":{\"max_devices\":1,\"max_seats\":null,\"max_processes\":null},\"device\":{\"id\":\"6fhxt6b087j63swm\",\"expires_at\":null},\"heartbeat\":{\"required\":false,\"interval_seconds\":null,\"grace_seconds\":null},\"process\":null,\"process_heartbeat\":{\"tracked\":false,\"interval_seconds\":null,\"grace_seconds\":null},\"key\":\"TRIAL-PA27T-S39ST-2827P-T7Z4W-A63PX\"}\n"
+  }
+}

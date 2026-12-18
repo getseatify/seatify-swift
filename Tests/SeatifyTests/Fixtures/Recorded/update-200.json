@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/update?version=1.0.0%2Bbuild.7&platform=darwin&arch=arm64",
+    "license_key": "6H4FJ-D9F3T-4EQX7-QB66K-F7X9K",
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "ebc9e78a-96bb-4336-8e49-a74ed1009a3d",
+    "body": null
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 12:15:03 GMT",
+      "digest": "sha-256=za5XTtuta9eqgf04h28a3VeVHVk0uwVxcCEZLwTyTeE=",
+      "seatify-nonce": "ebc9e78a-96bb-4336-8e49-a74ed1009a3d",
+      "seatify-signature": "keyid=\"2okvh9aebd2w4qtv\", algorithm=\"ed25519\", signature=\"XSiJIMCDGl/EeCwsSbngR3kamelnVuf3lPaSwkuiGlyd/ZZmBBmM1MOONMr9A3+C50yCeZnSkam6j8q/PkcXAA==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399"
+    },
+    "body": "{\"valid\":true,\"reason\":null,\"current\":\"1.0.0+build.7\",\"update\":{\"id\":\"cbjq4arbojp547i4\",\"version\":\"1.2.0\",\"channel\":\"stable\",\"name\":\"Spring release\",\"notes\":\"Everything from the beta, and fixes.\",\"published_at\":\"2026-10-09T23:00:00Z\",\"artifacts\":[{\"id\":\"4p1gzgycfogsxgab\",\"filename\":\"ATLAS-1.2.0-universal.dmg\",\"filetype\":\"dmg\",\"platform\":\"darwin\",\"arch\":\"universal\",\"content_type\":\"application/x-apple-diskimage\",\"size\":52,\"sha256\":\"4437de9d9a36623467f0d938d67d011de5848f1ededa87c3176f2456be889c77\",\"signature\":\"Q20TpZoLA0efUuyEMgvQ1nTiYlj6hZI3BjbIGk813WywlmdaRHa4+KwlOppprsaIScXn9g9zmLj9GULjTasiCg==\",\"signing_key_id\":\"2okvh9aebd2w4qtv\",\"vendor_signature\":null,\"url\":\"https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/releases/1.2.0/artifacts/ATLAS-1.2.0-universal.dmg\"},{\"id\":\"b22mwysjnd12socb\",\"filename\":\"ATLAS-1.2.0-x64.exe\",\"filetype\":\"exe\",\"platform\":\"windows\",\"arch\":\"amd64\",\"content_type\":\"application/vnd.microsoft.portable-executable\",\"size\":49,\"sha256\":\"63c4bef300fb5204f1b070e66e4b4bf0009b002da1120761c5fc85aa1e0aef02\",\"signature\":\"AZZm5x83yncyiIv1Z2mI6rK0ncKO78OGYCttbTGDdO0/QmSRlxU1+XsngTeL/YriIXIiNIhrls7glb5QlwtGDw==\",\"signing_key_id\":\"2okvh9aebd2w4qtv\",\"vendor_signature\":null,\"url\":\"https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/releases/1.2.0/artifacts/ATLAS-1.2.0-x64.exe\"},{\"id\":\"0tlkva67rb729cjm\",\"filename\":\"ATLAS-1.2.0-linux-amd64.tar.gz\",\"filetype\":\"tar.gz\",\"platform\":\"linux\",\"arch\":\"amd64\",\"content_type\":\"application/gzip\",\"size\":47,\"sha256\":\"40a1d39a04781b22653c182e0c4457a662b4a61a22e52660f9fc82faf55eec7e\",\"signature\":\"O2ZFQ4isP6un2KBlQKJRSYxLIQD7AwKiZIANKHz4ABpvKRCnSkO7G1NKfuydbd1kqKsrI9qA0Tu72b38N5TMCg==\",\"signing_key_id\":\"2okvh9aebd2w4qtv\",\"vendor_signature\":null,\"url\":\"https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/releases/1.2.0/artifacts/ATLAS-1.2.0-linux-amd64.tar.gz\"}],\"artifact\":{\"id\":\"4p1gzgycfogsxgab\",\"filename\":\"ATLAS-1.2.0-universal.dmg\",\"filetype\":\"dmg\",\"platform\":\"darwin\",\"arch\":\"universal\",\"content_type\":\"application/x-apple-diskimage\",\"size\":52,\"sha256\":\"4437de9d9a36623467f0d938d67d011de5848f1ededa87c3176f2456be889c77\",\"signature\":\"Q20TpZoLA0efUuyEMgvQ1nTiYlj6hZI3BjbIGk813WywlmdaRHa4+KwlOppprsaIScXn9g9zmLj9GULjTasiCg==\",\"signing_key_id\":\"2okvh9aebd2w4qtv\",\"vendor_signature\":null,\"url\":\"https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/releases/1.2.0/artifacts/ATLAS-1.2.0-universal.dmg\"}}}\n"
+  }
+}

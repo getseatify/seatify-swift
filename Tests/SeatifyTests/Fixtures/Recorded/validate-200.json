@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://license.seatify.test/v1/licenses/validate",
+    "publishable_key": "sfy_pk_zhi5kwk84k89fuqhfgvpp463",
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "22f6ad9b-ae83-444a-821a-19d98657196a",
+    "body": {
+      "key": "6H4FJ-D9F3T-4EQX7-QB66K-F7X9K",
+      "device": {
+        "fingerprint": "scratch-swift-sdk",
+        "hostname": "scratch-swift-sdk"
+      }
+    }
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 11:57:37 GMT",
+      "digest": "sha-256=gdEio5rT08SEGQq3GVEEjpfB8Rsee8OUDIhmKTSdwmw=",
+      "seatify-nonce": "22f6ad9b-ae83-444a-821a-19d98657196a",
+      "seatify-signature": "keyid=\"2okvh9aebd2w4qtv\", algorithm=\"ed25519\", signature=\"RldhcmicE/P1IqzJHNwn6DLPGFioPpy34lqZ2eEoClwIjN+w9EobUr5H3OnHZFxSqeJrose18GCVdQgl5x8AAA==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "701"
+    },
+    "body": "{\"valid\":true,\"status\":\"active\",\"expired\":false,\"reason\":null,\"license\":{\"id\":\"z0pz2qgmlcvp3ggz\",\"name\":\"ATLAS Annual Subscription #0017\",\"expires_at\":\"2027-02-19T00:00:00Z\",\"activated_at\":\"2026-05-10T08:12:29Z\"},\"entitlements\":[{\"code\":\"API_ACCESS\",\"name\":\"API Access\"},{\"code\":\"BATCH\",\"name\":\"Batch Processing\"},{\"code\":\"CLOUD_SYNC\",\"name\":\"Cloud Sync\"},{\"code\":\"PRIORITY_SUPPORT\",\"name\":\"Priority Support\"}],\"limits\":{\"max_devices\":5,\"max_seats\":5,\"max_processes\":null},\"device\":{\"id\":\"zsp0epfkhe2cbgb8\",\"expires_at\":null},\"heartbeat\":{\"required\":false,\"interval_seconds\":null,\"grace_seconds\":null},\"process\":null,\"process_heartbeat\":{\"tracked\":false,\"interval_seconds\":null,\"grace_seconds\":null}}\n"
+  }
+}

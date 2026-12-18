@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/update?version=99.0.0&platform=darwin&arch=arm64",
+    "license_key": null,
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "b4116bea-df83-4297-8298-080c081f866b",
+    "body": null
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 12:15:03 GMT",
+      "digest": "sha-256=AkQ0FADMsufbvOORojndXxAD/uw5GuAeigOi60CmFkA=",
+      "seatify-nonce": "b4116bea-df83-4297-8298-080c081f866b",
+      "seatify-signature": "keyid=\"2okvh9aebd2w4qtv\", algorithm=\"ed25519\", signature=\"8+IxNAdm3/PKJAktiBFGUr7lR27YoZ1YBpHywqfv+ZtdHCCWUa3O3VP3WWSVrwY+is0fnF9UsahH42TjcxyBDQ==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "62"
+    },
+    "body": "{\"valid\":true,\"reason\":null,\"current\":\"99.0.0\",\"update\":null}\n"
+  }
+}

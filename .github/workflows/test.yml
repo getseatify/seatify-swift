@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Test on macOS
+        run: swift test
+
+      - name: Build for iOS
+        run: xcodebuild build -scheme Seatify -destination "generic/platform=iOS Simulator"
+
+      - name: Check for changes that break applications
+        run: |
+          latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -z "$latest_tag" ]; then
+            echo "The repository has no tag yet."
+            exit 0
+          fi
+          swift package diagnose-api-breaking-changes "$latest_tag"

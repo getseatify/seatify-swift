@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "url": "https://dist.seatify.test/v1/products/y7gpv08uebd0aqsn/update?version=1.0.0&platform=darwin&arch=arm64",
+    "license_key": "KPRF5-BFMHG-HDSGH-HQYVV-H2RTT",
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "02d1bb7a-8f11-47f4-a61d-976caed290ec",
+    "body": null
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 12:15:03 GMT",
+      "digest": "sha-256=ww3Nhj7O+fxLURJINmQggV28E+JmG9+D9bYijF4zwL4=",
+      "seatify-nonce": "02d1bb7a-8f11-47f4-a61d-976caed290ec",
+      "seatify-signature": "keyid=\"2okvh9aebd2w4qtv\", algorithm=\"ed25519\", signature=\"OdlNvZHGMxKI/BPMFbVBqjy/7uYhAZuq2iGaQibHn74FOO3zSn2hWctubKjPulwo/1L8nk94SE/qCVkPx6nKAQ==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "76"
+    },
+    "body": "{\"valid\":false,\"reason\":\"product_mismatch\",\"current\":\"1.0.0\",\"update\":null}\n"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://license.seatify.test/v1/licenses/release",
+    "publishable_key": "sfy_pk_98e8mowp0cwc9a9hrj2qyjr0",
+    "signing_key_id": "x97emkd6032qy3si",
+    "nonce": "f9e72d74-ab07-4496-993b-36eb64a3bd09",
+    "body": {
+      "key": "TRIAL-HPXVK-WYZDZ-ZVS24-H36SD-Z4J8Z",
+      "device": {
+        "fingerprint": "scratch-swift-sdk-trial-8b1236ed-8d92-4ae5-ada6-21e2ba9000fd",
+        "hostname": "scratch-swift-sdk"
+      }
+    }
+  },
+  "signing_public_key": "yQLNqkOHz7KYAllnJlRiX99TKzSUrfaFeDSjYwxE19M=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Thu, 17 Dec 2026 13:10:04 GMT",
+      "digest": "sha-256=7AhFgwGxkR7qB5rSTBA5v1wuoMkIgVNBUPJvWOgxgWI=",
+      "seatify-nonce": "f9e72d74-ab07-4496-993b-36eb64a3bd09",
+      "seatify-signature": "keyid=\"x97emkd6032qy3si\", algorithm=\"ed25519\", signature=\"tXaJpeph9XlGCACRXP7mnRT05xY3fzn/gKaRasoSX8Wb3ctx6uXM0zcsKIxE68sUbwwTeHm45QZGHlVEfzKsDQ==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "50"
+    },
+    "body": "{\"released\":false,\"reason\":\"release_not_allowed\"}\n"
+  }
+}

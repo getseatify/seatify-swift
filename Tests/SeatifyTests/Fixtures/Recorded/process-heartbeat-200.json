@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://license.seatify.test/v1/processes/heartbeat",
+    "publishable_key": "sfy_pk_62uar268du9960hiwd58sht1",
+    "signing_key_id": "2okvh9aebd2w4qtv",
+    "nonce": "cbde37ec-2fa3-4626-a92e-1f8c4e157ba0",
+    "body": {
+      "key": "JA8SA-KFTBN-PFSMY-PKKMJ-BQS8S",
+      "device": {
+        "fingerprint": "scratch-swift-sdk",
+        "hostname": "scratch-swift-sdk"
+      },
+      "process": {
+        "pid": "1001"
+      }
+    }
+  },
+  "signing_public_key": "teQpoPCaWx9H9XbqwFTozaP4ykLRQWupfQPWiQePQ9g=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Wed, 16 Dec 2026 15:11:12 GMT",
+      "digest": "sha-256=1bI3SapNYaZxNkhg0jsH6uykPSPatzctKXhXt5cSl/c=",
+      "seatify-nonce": "cbde37ec-2fa3-4626-a92e-1f8c4e157ba0",
+      "seatify-signature": "keyid=\"2okvh9aebd2w4qtv\", algorithm=\"ed25519\", signature=\"UiNtzp9H8LJrDYIYHCriYob3cfBD25KsWKFVKNj6/wp1nrXgb44mzG3nCrTUt1kxU4LFcvpFxm/MwhjUouv5AQ==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "607"
+    },
+    "body": "{\"valid\":true,\"status\":\"active\",\"expired\":false,\"reason\":null,\"license\":{\"id\":\"34iohm17fouzr0lx\",\"name\":\"CIRRUS Team Floating Devices #0007\",\"expires_at\":\"2027-02-19T00:00:00Z\",\"activated_at\":\"2026-03-24T01:58:05Z\"},\"entitlements\":[],\"limits\":{\"max_devices\":50,\"max_seats\":25,\"max_processes\":4},\"device\":{\"id\":\"qlep2bxbsq25a5qu\",\"expires_at\":\"2026-12-16T16:41:11Z\"},\"heartbeat\":{\"required\":true,\"interval_seconds\":3600,\"grace_seconds\":1800},\"process\":{\"id\":\"0piqbcgmli5da9qj\",\"pid\":\"1001\",\"expires_at\":\"2026-12-16T15:18:12Z\"},\"process_heartbeat\":{\"tracked\":true,\"interval_seconds\":300,\"grace_seconds\":120}}\n"
+  }
+}

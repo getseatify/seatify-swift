@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "url": "https://license.seatify.test/v1/licenses/check-out",
+    "publishable_key": "sfy_pk_98e8mowp0cwc9a9hrj2qyjr0",
+    "signing_key_id": "x97emkd6032qy3si",
+    "nonce": "495d2c5d-4675-470d-9b35-4f86d1328fc2",
+    "body": {
+      "key": "TRIAL-HPXVK-WYZDZ-ZVS24-H36SD-Z4J8Z",
+      "device": {
+        "fingerprint": "scratch-swift-sdk-trial-8b1236ed-8d92-4ae5-ada6-21e2ba9000fd",
+        "hostname": "scratch-swift-sdk"
+      }
+    }
+  },
+  "signing_public_key": "yQLNqkOHz7KYAllnJlRiX99TKzSUrfaFeDSjYwxE19M=",
+  "response": {
+    "status": 200,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=2592000",
+      "content-type": "application/json",
+      "date": "Thu, 17 Dec 2026 13:10:04 GMT",
+      "digest": "sha-256=SKUsZs506tHUoA2QTWRKCZOQBjTHB7FZuAxoFT+c03s=",
+      "seatify-nonce": "495d2c5d-4675-470d-9b35-4f86d1328fc2",
+      "seatify-signature": "keyid=\"x97emkd6032qy3si\", algorithm=\"ed25519\", signature=\"Ejth0NljPffed09ttKfeRhMeZUK11nGAKKQOg6oroHPGgsLcxdmdKeghBeSiPnsiiqRw/w0BCEXwEd/5BQqyCg==\", headers=\"(request-target) host date digest seatify-nonce\"",
+      "via": "1.1 Caddy",
+      "x-ratelimit-limit": "400",
+      "x-ratelimit-remaining": "399",
+      "content-length": "1608"
+    },
+    "body": "{\"valid\":true,\"reason\":null,\"certificate\":\"-----BEGIN SEATIFY LICENSE FILE-----\\neyJlbmMiOiJleUp0WlhSaElqcDdJbWx6YzNWbFpDSTZJakl3TWpZdE1USXRNVGRVTVRNNk1UQTZNRFJh\\nSWl3aVpYaHdhWEo1SWpvaU1qQXlOeTB3TVMweE5sUXhNem94TURvd05Gb2lMQ0owZEd3aU9qSTFPVEl3\\nTURBc0luTmpiM0JsSWpwN0ltWnBibWRsY25CeWFXNTBYMmhoYzJnaU9pSmpNbU15TkRFMFpqY3pZelV4\\nTWpRNE9XSXhPRFptWXpJd00yTmlPRFk0TldZMU1qVXlOMlJoTWpnek1UWmpOMlptTkRsa05HUXdOV1Zr\\nWm1NMVl6STVJbjE5TENKc2FXTmxibk5sSWpwN0ltbGtJam9pZVRaNWVYbDFOM0ZyY21aNGJtRjJiU0lz\\nSW01aGJXVWlPbTUxYkd3c0ltdGxlVjlvWVhOb0lqb2lOMlkyTWpKbU5HTmtORGd5TXpreFpqWmtaR1Ez\\nTTJFeE9HVTJOak0yTkRRMFlUWXlaVEl5TWpFek56aGhZbVU0WTJSaVlUQTFZekF6TnpKa09ERmlNQ0lz\\nSW1WNGNHbHlaWE5mWVhRaU9pSXlNREkyTFRFeUxUTXhWREV6T2pFd09qQTBXaUlzSW1GamRHbDJZWFJs\\nWkY5aGRDSTZJakl3TWpZdE1USXRNVGRVTVRNNk1UQTZNRFJhSWl3aWMzUmhkSFZ6SWpvaVlXTjBhWFps\\nSWl3aVpYaHdhWEpsWkNJNlptRnNjMlVzSW5SeWFXRnNJanAwY25WbGZTd2liR2x0YVhSeklqcDdJbTFo\\nZUY5a1pYWnBZMlZ6SWpveExDSnRZWGhmYzJWaGRITWlPbTUxYkd3c0ltMWhlRjl3Y205alpYTnpaWE1p\\nT201MWJHeDlMQ0psYm5ScGRHeGxiV1Z1ZEhNaU9sdGRMQ0pvWldGeWRHSmxZWFFpT25zaWNtVnhkV2x5\\nWldRaU9tWmhiSE5sTENKcGJuUmxjblpoYkY5elpXTnZibVJ6SWpwdWRXeHNMQ0puY21GalpWOXpaV052\\nYm1SeklqcHVkV3hzZlN3aVpYaHdhWEpoZEdsdmJpSTZleUp6ZEhKaGRHVm5lU0k2SW1WNGNHbHlaU0lz\\nSW1keVlXTmxYM0JsY21sdlpGOXpaV052Ym1SeklqcHVkV3hzZlgwPSIsInNpZyI6IjRvVkJwTWI4R3J0\\nSDVxbEtSbDhva1BsZkJCQ2w0WVNoK2R5ZUQxRHVLWG9tTW1tbzd5QWVkbk11VWVJRTAyUUU0T3NjRDRx\\nQW1aVUZUZ0srT3M4cUFBPT0iLCJhbGciOiJiYXNlNjQrZWQyNTUxOSIsImtpZCI6Ing5N2Vta2Q2MDMy\\ncXkzc2kifQ==\\n-----END SEATIFY LICENSE FILE-----\",\"issued\":\"2026-12-17T13:10:04Z\",\"expires_at\":\"2027-01-16T13:10:04Z\",\"ttl\":2592000}\n"
+  }
+}
