@@ -18,12 +18,14 @@ public struct LicenseClient: Sendable {
     let signingKeyID: String
     let baseURL: URL
     let deviceIdentity: any DeviceIdentity
+    let deviceDetails: DeviceDetails
     let verifier: ResponseVerifier
     let transport: any HTTPTransport
     let makeNonce: @Sendable () -> String
     let now: @Sendable () -> Date
 
-    /// Creates a client.
+    /// Creates a client that sends the ``DeviceDetails/platform`` and the
+    /// ``DeviceDetails/application`` details.
     ///
     /// - Parameters:
     ///   - publishableKey: The publishable key of the product.
@@ -56,6 +58,49 @@ public struct LicenseClient: Sendable {
             signingKeys: signingKeys,
             baseURL: baseURL,
             deviceIdentity: deviceIdentity,
+            deviceDetails: [.platform, .application],
+            session: session,
+            maximumClockSkew: maximumClockSkew
+        )
+    }
+
+    /// Creates a client that sends the given device details.
+    ///
+    /// - Parameters:
+    ///   - publishableKey: The publishable key of the product.
+    ///   - signingKeyID: The key ID that the client sends in `Seatify-Signing-Key`. Seatify signs
+    ///     the answers with this key. Use the ID of the newest key in `signingKeys`.
+    ///   - signingKeys: The embedded public keys. Each key ID maps to an Ed25519 public key in
+    ///     Base64. Keep an old key in the map after a rotation.
+    ///   - baseURL: The address of the License API.
+    ///   - deviceIdentity: The source of the device that the client sends. The default is
+    ///     ``SystemDeviceIdentity``.
+    ///   - deviceDetails: The details that the client sends about the device and the application.
+    ///     Pass an empty set to send no details.
+    ///   - session: The session that sends the requests.
+    ///   - maximumClockSkew: The largest difference in seconds between the signed date of an answer
+    ///     and the clock of the device. The default is `nil`, and the client then does not check
+    ///     the date. The signature of each answer covers the new nonce of its request, so an old
+    ///     answer cannot be used again.
+    /// - Throws: ``SeatifyError/invalidSigningKey(id:)`` when a key is not a Base64 Ed25519 public
+    ///   key, or when `signingKeys` has no key with the ID `signingKeyID`.
+    public init(
+        publishableKey: String,
+        signingKeyID: String,
+        signingKeys: [String: String],
+        baseURL: URL = URL(string: "https://license.seatify.dev")!,
+        deviceIdentity: any DeviceIdentity = SystemDeviceIdentity(),
+        deviceDetails: DeviceDetails,
+        session: URLSession = .shared,
+        maximumClockSkew: TimeInterval? = nil
+    ) throws {
+        try self.init(
+            publishableKey: publishableKey,
+            signingKeyID: signingKeyID,
+            signingKeys: signingKeys,
+            baseURL: baseURL,
+            deviceIdentity: deviceIdentity,
+            deviceDetails: deviceDetails,
             maximumClockSkew: maximumClockSkew,
             transport: URLSessionTransport(session: session),
             makeNonce: { UUID().uuidString },
@@ -69,6 +114,7 @@ public struct LicenseClient: Sendable {
         signingKeys: [String: String],
         baseURL: URL,
         deviceIdentity: any DeviceIdentity,
+        deviceDetails: DeviceDetails = [],
         maximumClockSkew: TimeInterval?,
         transport: any HTTPTransport,
         makeNonce: @escaping @Sendable () -> String,
@@ -81,6 +127,7 @@ public struct LicenseClient: Sendable {
         self.signingKeyID = signingKeyID
         self.baseURL = baseURL
         self.deviceIdentity = deviceIdentity
+        self.deviceDetails = deviceDetails
         self.verifier = try ResponseVerifier(signingKeys: signingKeys, maximumClockSkew: maximumClockSkew)
         self.transport = transport
         self.makeNonce = makeNonce
@@ -113,7 +160,7 @@ public struct LicenseClient: Sendable {
     ///   error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func claim(licenseKey: String, customer: Customer? = nil, device: Device? = nil) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: customer)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: customer, details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/claim", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
     }
@@ -130,7 +177,7 @@ public struct LicenseClient: Sendable {
     ///   an error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func validate(licenseKey: String, device: Device? = nil) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/validate", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
     }
@@ -149,7 +196,7 @@ public struct LicenseClient: Sendable {
     ///   refused heartbeat is not an error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func heartbeat(licenseKey: String, device: Device? = nil) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/heartbeat", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
     }
@@ -177,7 +224,7 @@ public struct LicenseClient: Sendable {
     ///   is not an error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func startTrial(customer: Customer? = nil, device: Device? = nil) async throws -> TrialStart {
-        let request = TrialStartRequestBody(device: try device ?? deviceIdentity.device(), customer: customer)
+        let request = TrialStartRequestBody(device: try device ?? deviceIdentity.device(), customer: customer, details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/start-trial", body: request, as: TrialStartBody.self)
         return TrialStart(licenseKey: body.key, check: LicenseCheck(body.check, signedAt: signedAt))
     }
@@ -195,7 +242,7 @@ public struct LicenseClient: Sendable {
     /// - Returns: The result of the release. A refused release is not an error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func release(licenseKey: String, device: Device? = nil) async throws -> LicenseRelease {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device())
         let (body, signedAt) = try await send("POST", path: "v1/licenses/release", body: request, as: LicenseReleaseBody.self)
         return LicenseRelease(released: body.released, reason: body.reason, signedAt: signedAt)
     }
@@ -215,7 +262,7 @@ public struct LicenseClient: Sendable {
     ///   error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
     public func checkOut(licenseKey: String, device: Device? = nil) async throws -> LicenseCheckOut {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/check-out", body: request, as: LicenseCheckOutBody.self)
         return LicenseCheckOut(
             valid: body.valid,
@@ -252,7 +299,7 @@ public struct LicenseClient: Sendable {
         processID: String = String(ProcessInfo.processInfo.processIdentifier),
         device: Device? = nil
     ) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil, processID: processID)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), processID: processID)
         let (body, signedAt) = try await send("POST", path: "v1/processes/spawn", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
     }
@@ -279,7 +326,7 @@ public struct LicenseClient: Sendable {
         processID: String = String(ProcessInfo.processInfo.processIdentifier),
         device: Device? = nil
     ) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil, processID: processID)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), processID: processID)
         let (body, signedAt) = try await send("POST", path: "v1/processes/heartbeat", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
     }
@@ -303,7 +350,7 @@ public struct LicenseClient: Sendable {
         processID: String = String(ProcessInfo.processInfo.processIdentifier),
         device: Device? = nil
     ) async throws -> ProcessExit {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: nil, processID: processID)
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), processID: processID)
         let (body, signedAt) = try await send("POST", path: "v1/processes/exit", body: request, as: ProcessExitBody.self)
         return ProcessExit(exited: body.exited, reason: body.reason, signedAt: signedAt)
     }

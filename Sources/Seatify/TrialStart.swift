@@ -17,12 +17,14 @@ public struct TrialStart: Sendable, Equatable {
 struct TrialStartRequestBody: Encodable {
     let device: LicenseRequestBody.DeviceBody
     let customer: LicenseRequestBody.CustomerBody?
+    let app: LicenseRequestBody.AppBody?
 
-    init(device: Device, customer: Customer?) {
-        self.device = LicenseRequestBody.DeviceBody(fingerprint: device.fingerprint, hostname: device.hostname)
+    init(device: Device, customer: Customer?, details: SystemDetails) {
+        self.device = LicenseRequestBody.DeviceBody(device, details: details)
         self.customer = customer.map {
             LicenseRequestBody.CustomerBody(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
         }
+        self.app = LicenseRequestBody.AppBody(details)
     }
 }
 

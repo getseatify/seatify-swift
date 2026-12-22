@@ -66,6 +66,7 @@ struct TestServer: Sendable {
     func client(
         maximumClockSkew: TimeInterval? = 300,
         baseURL: URL = TestServer.baseURL,
+        deviceDetails: DeviceDetails = [],
         transport: any HTTPTransport
     ) throws -> LicenseClient {
         try LicenseClient(
@@ -74,6 +75,7 @@ struct TestServer: Sendable {
             signingKeys: [Self.keyID: publicKey],
             baseURL: baseURL,
             deviceIdentity: TestServer.device,
+            deviceDetails: deviceDetails,
             maximumClockSkew: maximumClockSkew,
             transport: transport,
             makeNonce: { Self.nonce },

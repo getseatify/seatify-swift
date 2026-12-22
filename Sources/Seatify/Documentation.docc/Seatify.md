@@ -83,6 +83,7 @@ The [Swift SDK](https://seatify.dev/docs/sdks/swift/) page on seatify.dev shows 
 - ``Device``
 - ``DeviceIdentity``
 - ``SystemDeviceIdentity``
+- ``DeviceDetails``
 
 ### License files
 

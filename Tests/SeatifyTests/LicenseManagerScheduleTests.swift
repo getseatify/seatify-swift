@@ -1072,6 +1072,7 @@ import Testing
         clock.advance(to: Self.t0.addingTimeInterval(5_400))
         await waitUntil { manager.state == .unverified(.network(URLError(.notConnectedToInternet))) }
 
+        await waitForSleep(until: Self.t0.addingTimeInterval(6_240))
         transport.answers["heartbeat"] = .body(Self.validWithoutProcessesBody)
         clock.advance(to: Self.t0.addingTimeInterval(6_240))
         await waitUntil { if case .licensed = manager.state { true } else { false } }
