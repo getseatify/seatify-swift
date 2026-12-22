@@ -103,6 +103,23 @@ if !check.valid {
 
 A refused license is not an error. The answer has `valid` set to `false` and a `reason`. `LicenseFile.open` opens a license file from `checkOut` without a network.
 
+### Choose the device details
+
+The dashboard shows where your application runs. The SDK sends the platform, the version of the operating system, the processor architecture and the version of your application by default. The model of the device and the language of the user are sent only when you ask for them:
+
+```swift
+let licenseManager = try LicenseManager(
+    productID: "<product id>",
+    publishableKey: "<publishable key>",
+    signingKeyID: "<key id>",
+    signingKeys: ["<key id>": "<public key in Base64>"],
+    licenseFileAlgorithm: .encrypted,
+    deviceDetails: [.platform, .application, .model, .locale]
+)
+```
+
+Pass an empty set to send no details. `LicenseClient` has the same parameter.
+
 ### Check for an update
 
 ```swift

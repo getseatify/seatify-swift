@@ -372,7 +372,8 @@ public final class LicenseManager {
     @ObservationIgnored private var confirmedLicense: License?
     @ObservationIgnored private var isStopped = false
 
-    /// Creates a manager. Call ``start()`` next.
+    /// Creates a manager that sends the ``DeviceDetails/platform`` and the
+    /// ``DeviceDetails/application`` details. Call ``start()`` next.
     ///
     /// - Parameters:
     ///   - productID: The ID of the product. The manager stores the license of each product in its
@@ -423,12 +424,83 @@ public final class LicenseManager {
         keychainAccessGroup: String? = nil,
         session: URLSession? = nil
     ) throws {
+        try self.init(
+            productID: productID,
+            publishableKey: publishableKey,
+            signingKeyID: signingKeyID,
+            signingKeys: signingKeys,
+            licenseFileAlgorithm: licenseFileAlgorithm,
+            refreshInterval: refreshInterval,
+            retryInterval: retryInterval,
+            baseURL: baseURL,
+            deviceIdentity: deviceIdentity,
+            deviceDetails: [.platform, .application],
+            keychainAccessGroup: keychainAccessGroup,
+            session: session
+        )
+    }
+
+    /// Creates a manager that sends the given device details. Call ``start()`` next.
+    ///
+    /// - Parameters:
+    ///   - productID: The ID of the product. The manager stores the license of each product in its
+    ///     own Keychain item.
+    ///   - publishableKey: The publishable key of the product.
+    ///   - signingKeyID: The key ID that the manager sends in `Seatify-Signing-Key`. Seatify signs
+    ///     the answers and the license files with this key. Use the ID of the newest key in
+    ///     `signingKeys`.
+    ///   - signingKeys: The embedded public keys. Each key ID maps to an Ed25519 public key in
+    ///     Base64. Keep an old key in the map after a rotation.
+    ///   - licenseFileAlgorithm: The algorithm of the license files of the policy. Pass `nil` when
+    ///     the policy does not allow offline validation. The manager then checks out no license
+    ///     file.
+    ///   - refreshInterval: The number of seconds after which the manager validates the license
+    ///     again. The default is seven days. The manager also validates the license when a quarter
+    ///     of the lifetime of the stored license file is left, at the expiry date of the license and
+    ///     at the end of its grace period. Without a license file, the manager does not know the
+    ///     length of the grace period, so it validates the license after each `retryInterval` of
+    ///     the grace period. A validation checks out a new license file when the stored file is
+    ///     older than `refreshInterval`, when a quarter of its lifetime is left, or when the license
+    ///     has changed since the check-out.
+    ///   - retryInterval: The number of seconds that the manager waits after a validation that
+    ///     failed, and after the refusal ``LicenseReason/processLimitReached``. The manager also
+    ///     checks out a license file again after this time when a check-out failed and no license
+    ///     file is stored. The default is one hour. After ``SeatifyError/rateLimited(retryAfter:)``,
+    ///     the manager waits at least `retryAfter` seconds before the next request. When the
+    ///     network comes back, the manager immediately sends a request again that failed on the
+    ///     network.
+    ///   - baseURL: The address of the License API.
+    ///   - deviceIdentity: The source of the device that the manager sends. The default is
+    ///     ``SystemDeviceIdentity``.
+    ///   - deviceDetails: The details that the manager sends about the device and the application.
+    ///     Pass an empty set to send no details.
+    ///   - keychainAccessGroup: The Keychain access group of the stored license, or `nil` for the
+    ///     default access group of the application.
+    ///   - session: The session that sends the requests. Pass `nil` to use a session whose requests
+    ///     stop waiting after 15 seconds.
+    /// - Throws: ``SeatifyError/invalidSigningKey(id:)`` when a key is not a Base64 Ed25519 public
+    ///   key, or when `signingKeys` has no key with the ID `signingKeyID`.
+    public convenience init(
+        productID: String,
+        publishableKey: String,
+        signingKeyID: String,
+        signingKeys: [String: String],
+        licenseFileAlgorithm: LicenseFileAlgorithm?,
+        refreshInterval: TimeInterval = 7 * 86_400,
+        retryInterval: TimeInterval = 3_600,
+        baseURL: URL = URL(string: "https://license.seatify.dev")!,
+        deviceIdentity: any DeviceIdentity = SystemDeviceIdentity(),
+        deviceDetails: DeviceDetails,
+        keychainAccessGroup: String? = nil,
+        session: URLSession? = nil
+    ) throws {
         let client = try LicenseClient(
             publishableKey: publishableKey,
             signingKeyID: signingKeyID,
             signingKeys: signingKeys,
             baseURL: baseURL,
             deviceIdentity: deviceIdentity,
+            deviceDetails: deviceDetails,
             session: session ?? Self.makeSession()
         )
         self.init(
