@@ -18,7 +18,7 @@ The package has no dependencies.
 Add the package to `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/getseatify/seatify-swift.git", from: "0.2.0")
+.package(url: "https://github.com/getseatify/seatify-swift.git", from: "0.3.0")
 ```
 
 Then add the product to your target:
