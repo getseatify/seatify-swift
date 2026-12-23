@@ -6,7 +6,7 @@ import Testing
 @Suite struct LicenseStoreTests {
     static let license = StoredLicense(
         licenseKey: "ABCDE-FGHIJ-KLMNO-PQRST-UVWXY",
-        customer: Customer(externalRef: "user-42", email: "anna@example.com", firstName: "Anna", lastName: "Berg"),
+        user: LicenseUser(externalRef: "user-42", email: "anna@example.com", firstName: "Anna", lastName: "Berg"),
         latestSeenAt: Date(timeIntervalSince1970: 1_797_000_000.25),
         licenseFile: "-----BEGIN LICENSE FILE-----\nabc\n-----END LICENSE FILE-----\n"
     )
@@ -19,9 +19,9 @@ import Testing
         #expect(try store.load() == Self.license)
     }
 
-    @Test func aLicenseWithoutCustomerAndFileIsLoadedAgain() throws {
+    @Test func aLicenseWithoutUserAndFileIsLoadedAgain() throws {
         let store = LicenseStore(productID: "prod_1", accessGroup: nil, items: InMemoryKeychain())
-        let license = StoredLicense(licenseKey: "KEY", customer: nil, latestSeenAt: Date(timeIntervalSince1970: 0), licenseFile: nil)
+        let license = StoredLicense(licenseKey: "KEY", user: nil, latestSeenAt: Date(timeIntervalSince1970: 0), licenseFile: nil)
 
         try store.save(license)
 
@@ -70,6 +70,26 @@ import Testing
         #expect(try store.load()?.trial == false)
     }
 
+    @Test func aLicenseThatVersion020StoredIsLoadedWithItsUser() throws {
+        let keychain = InMemoryKeychain()
+        let store = LicenseStore(productID: "prod_1", accessGroup: nil, items: keychain)
+        let value = #"{"version":1,"licenseKey":"KEY","customer":{"externalRef":"user-42","email":"anna@example.com","firstName":"Anna","lastName":"Berg"},"latestSeenAt":0,"trial":false}"#
+        keychain.put(Data(value.utf8), for: InMemoryKeychain.id(of: store.query(usesDataProtectionKeychain: true)))
+
+        let license = try #require(try store.load())
+
+        #expect(license.user == LicenseUser(externalRef: "user-42", email: "anna@example.com", firstName: "Anna", lastName: "Berg"))
+        #expect(license.unknownFields == nil)
+    }
+
+    @Test func theUserIsStoredUnderTheKeyThatVersion020Reads() throws {
+        let object = try #require(try JSONSerialization.jsonObject(with: LicenseStore.encode(Self.license)) as? [String: Any])
+
+        let customer = try #require(object["customer"] as? [String: String])
+        #expect(customer == ["externalRef": "user-42", "email": "anna@example.com", "firstName": "Anna", "lastName": "Berg"])
+        #expect(object["user"] == nil)
+    }
+
     @Test func noStoredLicenseLoadsNil() throws {
         #expect(try LicenseStore(productID: "prod_1", accessGroup: nil, items: InMemoryKeychain()).load() == nil)
     }
@@ -107,7 +127,7 @@ import Testing
     @Test func anItemThatAnotherCallAddedFirstIsReplaced() throws {
         let keychain = InMemoryKeychain()
         let store = LicenseStore(productID: "prod_1", accessGroup: nil, items: keychain)
-        let other = StoredLicense(licenseKey: "OTHER", customer: nil, latestSeenAt: Date(timeIntervalSince1970: 0), licenseFile: nil)
+        let other = StoredLicense(licenseKey: "OTHER", user: nil, latestSeenAt: Date(timeIntervalSince1970: 0), licenseFile: nil)
         keychain.beforeAdd = { keychain in
             keychain.beforeAdd = nil
             keychain.put(try! LicenseStore.encode(other), for: InMemoryKeychain.id(of: store.query(usesDataProtectionKeychain: true)))

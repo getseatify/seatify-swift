@@ -57,7 +57,7 @@ import Testing
     func storeLicense(withFile: Bool = true, heartbeatInterval: Int? = 3_600, processHeartbeatInterval: Int? = 300) throws {
         try store.save(StoredLicense(
             licenseKey: LicenseFileFactory.licenseKey,
-            customer: nil,
+            user: nil,
             latestSeenAt: Self.t0,
             licenseFile: withFile ? files.certificate(algorithm: .plain) : nil,
             heartbeatInterval: heartbeatInterval,
@@ -413,7 +413,7 @@ import Testing
 
     // MARK: the pending trial start
 
-    static let trialCustomer = Customer(externalRef: "user-42", email: "anna@example.com")
+    static let trialUser = LicenseUser(externalRef: "user-42", email: "anna@example.com")
 
     func answerTrialStart() {
         transport.answers["start-trial"] = .body(trialStartBody(trialBody()))
@@ -425,7 +425,7 @@ import Testing
         transport.answers["start-trial"] = .offline
         await manager.start()
         await #expect(throws: SeatifyError.network(URLError(.notConnectedToInternet))) {
-            try await manager.startTrial(customer: Self.trialCustomer)
+            try await manager.startTrial(user: Self.trialUser)
         }
         #expect(manager.isTrialStartPending)
         #expect(manager.state == .unlicensed)
@@ -445,8 +445,8 @@ import Testing
             return
         }
         #expect(transport.paths == ["start-trial", "start-trial", "check-out"])
-        #expect(try store.load()?.customer == Self.trialCustomer)
-        #expect(manager.storedCustomer == Self.trialCustomer)
+        #expect(try store.load()?.user == Self.trialUser)
+        #expect(manager.storedUser == Self.trialUser)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -713,7 +713,7 @@ import Testing
         let certificate = files.certificate(contents, algorithm: .plain)
         try store.save(StoredLicense(
             licenseKey: LicenseFileFactory.licenseKey,
-            customer: nil,
+            user: nil,
             latestSeenAt: Self.t0,
             licenseFile: certificate
         ))

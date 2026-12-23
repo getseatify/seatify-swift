@@ -23,7 +23,7 @@ public struct LicenseCheck: Sendable, Equatable {
         public let activatedAt: Date?
 
         /// `true` when the license is a trial license. Only
-        /// ``LicenseClient/startTrial(customer:device:)`` creates a trial license.
+        /// ``LicenseClient/startTrial(user:device:)`` creates a trial license.
         public let trial: Bool
     }
 

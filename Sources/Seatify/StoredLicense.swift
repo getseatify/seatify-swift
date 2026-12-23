@@ -2,7 +2,7 @@ import Foundation
 
 struct StoredLicense: Sendable, Equatable {
     var licenseKey: String
-    var customer: Customer?
+    var user: LicenseUser?
     var latestSeenAt: Date
     var licenseFile: String?
     // A license file has no process settings. The manager stores the intervals of the policy, so a
@@ -25,7 +25,7 @@ struct StoredRefusal: Sendable, Equatable {
     var license: RefusedLicense?
 }
 
-// The license key and the customer of a refused license are those of the stored license.
+// The license key and the user of a refused license are those of the stored license.
 struct RefusedLicense: Sendable, Equatable {
     var id: String
     var name: String?

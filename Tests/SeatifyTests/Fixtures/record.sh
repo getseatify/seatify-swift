@@ -6,7 +6,7 @@
 # Copy the values from the dashboard of the local stack. All three licenses belong to one
 # organization, and their policies bind devices.
 #
-# - LICENSE_KEY is an active license of the product of PUBLISHABLE_KEY. Its policy binds customers
+# - LICENSE_KEY is an active license of the product of PUBLISHABLE_KEY. Its policy binds users
 #   and does not allow offline validation.
 # - PLAIN_LICENSE_KEY is an active license of the same product. Its policy allows offline
 #   validation and does not encrypt license files.
@@ -90,7 +90,7 @@ send() {
 }
 
 device='{"fingerprint":"scratch-swift-sdk","hostname":"scratch-swift-sdk"}'
-claim_body='{"key":"'$LICENSE_KEY'","device":'$device',"customer":{"external_ref":"scratch-swift-sdk","email":"scratch-swift-sdk@example.com"}}'
+claim_body='{"key":"'$LICENSE_KEY'","device":'$device',"user":{"external_ref":"scratch-swift-sdk","email":"scratch-swift-sdk@example.com"}}'
 device_body='{"key":"'$LICENSE_KEY'","device":'$device'}'
 unknown_key_body='{"key":"NOT-A-LICENSE-KEY","device":'$device'}'
 

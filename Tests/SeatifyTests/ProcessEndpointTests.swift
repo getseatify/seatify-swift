@@ -40,7 +40,7 @@ import Testing
         #expect(json["key"] as? String == "CIRRUS-KEY")
         #expect(json["device"] as? [String: String] == ["fingerprint": "test-fingerprint", "hostname": "test-mac"])
         #expect(json["process"] as? [String: String] == ["pid": "4242"])
-        #expect(json["customer"] == nil)
+        #expect(json["user"] == nil)
     }
 
     @Test(arguments: Endpoint.allCases)

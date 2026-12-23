@@ -1,8 +1,8 @@
-/// The person who uses a license. A claim sends the customer when the policy binds customers.
+/// The person who uses a license. A claim sends the user when the policy binds users.
 ///
-/// Seatify writes the email address and the name only into empty properties of the customer. A
+/// Seatify writes the email address and the name only into empty properties of the user. A
 /// later claim never changes a value that is already set.
-public struct Customer: Sendable, Equatable {
+public struct LicenseUser: Sendable, Equatable {
     /// The user ID from your own system. The License API compares the reference as an exact string.
     /// The License API accepts up to 191 characters.
     public var externalRef: String
@@ -28,3 +28,7 @@ public struct Customer: Sendable, Equatable {
         self.lastName = lastName
     }
 }
+
+/// The earlier name of ``LicenseUser``.
+@available(*, deprecated, renamed: "LicenseUser")
+public typealias Customer = LicenseUser

@@ -40,15 +40,15 @@ The [Swift SDK](https://seatify.dev/docs/sdks/swift/) page on seatify.dev shows 
 - ``LicenseManager/State``
 - ``LicenseManager/License``
 - ``LicenseManager/start()``
-- ``LicenseManager/activate(licenseKey:customer:)``
-- ``LicenseManager/importLicense(licenseKey:customer:licenseFile:latestSeenAt:)``
+- ``LicenseManager/activate(licenseKey:user:)``
+- ``LicenseManager/importLicense(licenseKey:user:licenseFile:latestSeenAt:)``
 - ``LicenseManager/refresh()``
 - ``LicenseManager/release()``
 - ``LicenseManager/forget()``
 - ``LicenseManager/stop()``
 - ``LicenseManager/stateUpdates``
 - ``LicenseManager/storedLicenseKey``
-- ``LicenseManager/storedCustomer``
+- ``LicenseManager/storedUser``
 - ``LicenseManager/lastError``
 
 ### License API
@@ -62,12 +62,12 @@ The [Swift SDK](https://seatify.dev/docs/sdks/swift/) page on seatify.dev shows 
 - ``LicenseRelease``
 - ``LicenseStatus``
 - ``LicenseReason``
-- ``Customer``
+- ``LicenseUser``
 
 ### Trials
 
-- ``LicenseManager/startTrial(customer:)``
-- ``LicenseClient/startTrial(customer:device:)``
+- ``LicenseManager/startTrial(user:)``
+- ``LicenseClient/startTrial(user:device:)``
 - ``TrialStart``
 
 ### Concurrent runs

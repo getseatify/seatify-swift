@@ -147,22 +147,28 @@ public struct LicenseClient: Sendable {
     /// Claims the license for the user and the device.
     ///
     /// The policy of the license decides what the claim binds. A claim can take a seat for the
-    /// customer, bind the device, or both. The License API ignores a customer or a device that the
+    /// user, bind the device, or both. The License API ignores a user or a device that the
     /// policy does not bind, so the application can send both in every claim.
     ///
     /// - Parameters:
     ///   - licenseKey: The license key that the user entered.
-    ///   - customer: The person who uses the license. The claim answers
-    ///     ``LicenseReason/customerRequired`` when the policy binds customers and `customer` is
+    ///   - user: The person who uses the license. The claim answers
+    ///     ``LicenseReason/customerRequired`` when the policy binds users and `user` is
     ///     `nil`.
     ///   - device: The device to bind. Pass `nil` to use the device identity of the client.
     /// - Returns: The license check. Decide on ``LicenseCheck/valid``. A refused claim is not an
     ///   error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
-    public func claim(licenseKey: String, customer: Customer? = nil, device: Device? = nil) async throws -> LicenseCheck {
-        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), customer: customer, details: SystemDetails(deviceDetails))
+    public func claim(licenseKey: String, user: LicenseUser? = nil, device: Device? = nil) async throws -> LicenseCheck {
+        let request = LicenseRequestBody(key: licenseKey, device: try device ?? deviceIdentity.device(), user: user, details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/claim", body: request, as: LicenseCheckBody.self)
         return LicenseCheck(body, signedAt: signedAt)
+    }
+
+    /// The earlier name of ``claim(licenseKey:user:device:)``.
+    @available(*, deprecated, renamed: "claim(licenseKey:user:device:)")
+    public func claim(licenseKey: String, customer: LicenseUser?, device: Device? = nil) async throws -> LicenseCheck {
+        try await claim(licenseKey: licenseKey, user: customer, device: device)
     }
 
     /// Checks that the license can be used on the device.
@@ -214,7 +220,7 @@ public struct LicenseClient: Sendable {
     /// The start needs a network. The device of a trial license cannot be released.
     ///
     /// - Parameters:
-    ///   - customer: The person who starts the trial, or `nil`. Seatify stores the customer on the
+    ///   - user: The person who starts the trial, or `nil`. Seatify stores the user on the
     ///     trial license when the trial is created. A trial takes no seat.
     ///   - device: The device of the trial. Pass `nil` to use the device identity of the client.
     /// - Returns: The trial start. Decide on ``LicenseCheck/valid`` of ``TrialStart/check``. The
@@ -223,10 +229,16 @@ public struct LicenseClient: Sendable {
     ///   trial limit of its plan. An ended trial answers ``LicenseReason/expired``. A refused start
     ///   is not an error.
     /// - Throws: A ``SeatifyError``, or the error of the device identity.
-    public func startTrial(customer: Customer? = nil, device: Device? = nil) async throws -> TrialStart {
-        let request = TrialStartRequestBody(device: try device ?? deviceIdentity.device(), customer: customer, details: SystemDetails(deviceDetails))
+    public func startTrial(user: LicenseUser? = nil, device: Device? = nil) async throws -> TrialStart {
+        let request = TrialStartRequestBody(device: try device ?? deviceIdentity.device(), user: user, details: SystemDetails(deviceDetails))
         let (body, signedAt) = try await send("POST", path: "v1/licenses/start-trial", body: request, as: TrialStartBody.self)
         return TrialStart(licenseKey: body.key, check: LicenseCheck(body.check, signedAt: signedAt))
+    }
+
+    /// The earlier name of ``startTrial(user:device:)``.
+    @available(*, deprecated, renamed: "startTrial(user:device:)")
+    public func startTrial(customer: LicenseUser?, device: Device? = nil) async throws -> TrialStart {
+        try await startTrial(user: customer, device: device)
     }
 
     /// Removes the binding of the device from the license. The device slot is then free for

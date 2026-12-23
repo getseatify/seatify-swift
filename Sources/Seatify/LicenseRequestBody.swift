@@ -41,7 +41,7 @@ struct LicenseRequestBody: Encodable {
         }
     }
 
-    struct CustomerBody: Encodable {
+    struct UserBody: Encodable {
         let externalRef: String
         let email: String?
         let firstName: String?
@@ -61,15 +61,15 @@ struct LicenseRequestBody: Encodable {
 
     let key: String
     let device: DeviceBody
-    let customer: CustomerBody?
+    let user: UserBody?
     let app: AppBody?
     let process: ProcessBody?
 
-    init(key: String, device: Device, customer: Customer? = nil, details: SystemDetails? = nil, processID: String? = nil) {
+    init(key: String, device: Device, user: LicenseUser? = nil, details: SystemDetails? = nil, processID: String? = nil) {
         self.key = key
         self.device = DeviceBody(device, details: details)
-        self.customer = customer.map {
-            CustomerBody(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
+        self.user = user.map {
+            UserBody(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
         }
         self.app = AppBody(details)
         self.process = processID.map { ProcessBody(pid: $0) }
