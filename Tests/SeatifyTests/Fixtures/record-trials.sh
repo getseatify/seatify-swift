@@ -72,9 +72,9 @@ record() {
 
 fingerprint=scratch-swift-sdk-trial-$(uuidgen | tr '[:upper:]' '[:lower:]')
 device='{"fingerprint":"'$fingerprint'","hostname":"scratch-swift-sdk"}'
-customer='{"external_ref":"scratch-swift-sdk-trial","email":"scratch-swift-sdk-trial@example.com"}'
+user='{"external_ref":"scratch-swift-sdk-trial","email":"scratch-swift-sdk-trial@example.com"}'
 
-record start-trial-200 /v1/licenses/start-trial "$PUBLISHABLE_KEY" '{"device":'$device',"customer":'$customer'}'
+record start-trial-200 /v1/licenses/start-trial "$PUBLISHABLE_KEY" '{"device":'$device',"user":'$user'}'
 record start-trial-200-again /v1/licenses/start-trial "$PUBLISHABLE_KEY" '{"device":'$device'}'
 
 key=$(jq -r '.response.body | fromjson | .key' Recorded/start-trial-200.json)

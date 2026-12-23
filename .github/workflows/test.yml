@@ -26,4 +26,4 @@ jobs:
             echo "The repository has no tag yet."
             exit 0
           fi
-          swift package diagnose-api-breaking-changes "$latest_tag"
+          swift package diagnose-api-breaking-changes "$latest_tag" --breakage-allowlist-path .github/api-breakage-allowlist.txt

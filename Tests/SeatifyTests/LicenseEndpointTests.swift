@@ -48,7 +48,7 @@ import Testing
         let json = try Self.json(of: request)
         #expect(json["key"] as? String == "ATLAS-KEY")
         #expect(json["device"] as? [String: String] == ["fingerprint": "test-fingerprint", "hostname": "test-mac"])
-        #expect(json["customer"] == nil)
+        #expect(json["user"] == nil)
         #expect(json["process"] == nil)
     }
 
@@ -92,14 +92,15 @@ import Testing
         }
     }
 
-    @Test func aClaimSendsTheCustomerWithTheFieldsThatAreSet() async throws {
+    @Test func aClaimSendsTheUserWithTheFieldsThatAreSet() async throws {
         let transport = server.transport(body: validBody)
         let client = try server.client(transport: transport)
 
-        _ = try await client.claim(licenseKey: "ATLAS-KEY", customer: Customer(externalRef: "user-42", email: "ada@example.com", lastName: "Lovelace"))
+        _ = try await client.claim(licenseKey: "ATLAS-KEY", user: LicenseUser(externalRef: "user-42", email: "ada@example.com", lastName: "Lovelace"))
 
         let json = try Self.json(of: try #require(transport.requests.first))
-        #expect(json["customer"] as? [String: String] == ["external_ref": "user-42", "email": "ada@example.com", "last_name": "Lovelace"])
+        #expect(json["user"] as? [String: String] == ["external_ref": "user-42", "email": "ada@example.com", "last_name": "Lovelace"])
+        #expect(json["customer"] == nil)
     }
 
     @Test func aValidAnswerHasEveryObject() async throws {
@@ -219,16 +220,17 @@ import Testing
         #expect(json["device"] as? [String: String] == ["fingerprint": "test-fingerprint", "hostname": "test-mac"])
     }
 
-    @Test func aTrialStartSendsTheCustomerAndTheDeviceOfTheCall() async throws {
+    @Test func aTrialStartSendsTheUserAndTheDeviceOfTheCall() async throws {
         let transport = server.transport(body: trialStartedBody)
 
         _ = try await server.client(transport: transport).startTrial(
-            customer: Customer(externalRef: "user-42", email: "ada@example.com"),
+            user: LicenseUser(externalRef: "user-42", email: "ada@example.com"),
             device: Device(fingerprint: "other")
         )
 
         let json = try Self.json(of: try #require(transport.requests.first))
-        #expect(json["customer"] as? [String: String] == ["external_ref": "user-42", "email": "ada@example.com"])
+        #expect(json["user"] as? [String: String] == ["external_ref": "user-42", "email": "ada@example.com"])
+        #expect(json["customer"] == nil)
         #expect(json["device"] as? [String: String] == ["fingerprint": "other"])
     }
 

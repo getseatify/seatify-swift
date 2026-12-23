@@ -81,9 +81,9 @@ public enum SeatifyError: Error, Sendable, Equatable {
 
     /// The manager already stores a license. The stored license does not change.
     ///
-    /// ``LicenseManager/startTrial(customer:)`` throws this error when the stored license is not a
+    /// ``LicenseManager/startTrial(user:)`` throws this error when the stored license is not a
     /// trial. Call ``LicenseManager/release()`` first when the user must start a trial on this
-    /// device. ``LicenseManager/importLicense(licenseKey:customer:licenseFile:latestSeenAt:)``
+    /// device. ``LicenseManager/importLicense(licenseKey:user:licenseFile:latestSeenAt:)``
     /// throws this error for every stored license.
     case licenseAlreadyStored
 

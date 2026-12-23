@@ -1,0 +1,16 @@
+API breakage: func LicenseClient.claim(licenseKey:customer:device:) has parameter 1 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseClient.claim(licenseKey:customer:device:) has removed default argument from parameter 1
+API breakage: func LicenseClient.startTrial(customer:device:) has parameter 0 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseClient.startTrial(customer:device:) has removed default argument from parameter 0
+API breakage: var LicenseManager.License.customer has declared type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: accessor LicenseManager.License.customer.Get() has return type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: constructor LicenseManager.License.init(licenseKey:customer:id:name:status:expired:expiresAt:entitlements:limits:verifiedAt:licenseFileExpiresAt:) has parameter 1 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: constructor LicenseManager.License.init(licenseKey:customer:id:name:status:expired:expiresAt:entitlements:limits:verifiedAt:licenseFileExpiresAt:) has removed default argument from parameter 1
+API breakage: var LicenseManager.storedCustomer has declared type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: accessor LicenseManager.storedCustomer.Get() has return type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseManager.activate(licenseKey:customer:) has parameter 1 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseManager.activate(licenseKey:customer:) has removed default argument from parameter 1
+API breakage: func LicenseManager.startTrial(customer:) has parameter 0 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseManager.startTrial(customer:) has removed default argument from parameter 0
+API breakage: func LicenseManager.importLicense(licenseKey:customer:licenseFile:latestSeenAt:) has parameter 1 type change from Seatify.Customer? to Seatify.LicenseUser?
+API breakage: func LicenseManager.importLicense(licenseKey:customer:licenseFile:latestSeenAt:) has removed default argument from parameter 1

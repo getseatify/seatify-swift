@@ -9,7 +9,7 @@ import UIKit
 
 /// Keeps the license of the application on this device.
 ///
-/// The manager stores the license key, the customer and the license file in one Keychain item. It
+/// The manager stores the license key, the user and the license file in one Keychain item. It
 /// confirms the license with the License API. When the License API cannot be reached, it checks
 /// the stored license file instead.
 ///
@@ -74,10 +74,10 @@ public final class LicenseManager {
         case loading
 
         /// No license is stored. Ask the user for a license key, and call
-        /// ``LicenseManager/activate(licenseKey:customer:)``. To start a trial, call
-        /// ``LicenseManager/startTrial(customer:)``. When the application stored a license before
+        /// ``LicenseManager/activate(licenseKey:user:)``. To start a trial, call
+        /// ``LicenseManager/startTrial(user:)``. When the application stored a license before
         /// it used the manager, call
-        /// ``LicenseManager/importLicense(licenseKey:customer:licenseFile:latestSeenAt:)``.
+        /// ``LicenseManager/importLicense(licenseKey:user:licenseFile:latestSeenAt:)``.
         case unlicensed
 
         /// The License API or a valid license file confirmed the license. The license is not a
@@ -94,7 +94,7 @@ public final class LicenseManager {
 
         /// The trial has ended. It does not grant access. The license key stays stored.
         ///
-        /// Ask the user to buy a license, and call ``LicenseManager/activate(licenseKey:customer:)``
+        /// Ask the user to buy a license, and call ``LicenseManager/activate(licenseKey:user:)``
         /// with the paid license key. The manager validates the trial license on its schedule, so a
         /// trial that the vendor extends becomes ``trial(_:)`` again.
         case trialEnded(License)
@@ -144,7 +144,7 @@ public final class LicenseManager {
         /// ``LicenseManager/start()`` again.
         ///
         /// The status `errSecDecode` means that the stored license cannot be read. A new
-        /// ``LicenseManager/activate(licenseKey:customer:)`` replaces the stored license.
+        /// ``LicenseManager/activate(licenseKey:user:)`` replaces the stored license.
         /// ``LicenseManager/forget()`` removes it.
         case storageUnavailable(status: Int32)
     }
@@ -154,8 +154,12 @@ public final class LicenseManager {
         /// The license key, without spaces around it and in upper case.
         public let licenseKey: String
 
-        /// The customer of the activation, or `nil` when the activation had no customer.
-        public let customer: Customer?
+        /// The user of the activation, or `nil` when the activation had no user.
+        public let user: LicenseUser?
+
+        /// The earlier name of ``user``.
+        @available(*, deprecated, renamed: "user")
+        public var customer: LicenseUser? { user }
 
         /// The ID of the license.
         public let id: String
@@ -200,7 +204,7 @@ public final class LicenseManager {
         /// ```
         public init(
             licenseKey: String,
-            customer: Customer? = nil,
+            user: LicenseUser? = nil,
             id: String,
             name: String? = nil,
             status: LicenseStatus = .active,
@@ -212,7 +216,7 @@ public final class LicenseManager {
             licenseFileExpiresAt: Date? = nil
         ) {
             self.licenseKey = licenseKey
-            self.customer = customer
+            self.user = user
             self.id = id
             self.name = name
             self.status = status
@@ -222,6 +226,37 @@ public final class LicenseManager {
             self.limits = limits
             self.verifiedAt = verifiedAt
             self.licenseFileExpiresAt = licenseFileExpiresAt
+        }
+
+        /// The earlier form of
+        /// ``init(licenseKey:user:id:name:status:expired:expiresAt:entitlements:limits:verifiedAt:licenseFileExpiresAt:)``.
+        @available(*, deprecated, renamed: "init(licenseKey:user:id:name:status:expired:expiresAt:entitlements:limits:verifiedAt:licenseFileExpiresAt:)")
+        public init(
+            licenseKey: String,
+            customer: LicenseUser?,
+            id: String,
+            name: String? = nil,
+            status: LicenseStatus = .active,
+            expired: Bool = false,
+            expiresAt: Date? = nil,
+            entitlements: [LicenseCheck.Entitlement] = [],
+            limits: LicenseCheck.Limits = LicenseCheck.Limits(),
+            verifiedAt: Date = Date(),
+            licenseFileExpiresAt: Date? = nil
+        ) {
+            self.init(
+                licenseKey: licenseKey,
+                user: customer,
+                id: id,
+                name: name,
+                status: status,
+                expired: expired,
+                expiresAt: expiresAt,
+                entitlements: entitlements,
+                limits: limits,
+                verifiedAt: verifiedAt,
+                licenseFileExpiresAt: licenseFileExpiresAt
+            )
         }
     }
 
@@ -240,7 +275,7 @@ public final class LicenseManager {
     }
 
     private struct PendingTrialStart {
-        var customer: Customer?
+        var user: LicenseUser?
         var retryAt: Date
         // After the status 429, the License API refuses each request until Retry-After has passed.
         var mayRetrySooner: Bool
@@ -302,14 +337,18 @@ public final class LicenseManager {
     ///
     /// ```swift
     /// if case .refused(.notClaimed, _) = manager.state, let licenseKey = manager.storedLicenseKey {
-    ///     try await manager.activate(licenseKey: licenseKey, customer: manager.storedCustomer)
+    ///     try await manager.activate(licenseKey: licenseKey, user: manager.storedUser)
     /// }
     /// ```
     public private(set) var storedLicenseKey: String?
 
-    /// The customer of the stored license, or `nil` when no license is stored or the stored license
-    /// has no customer. The customer is known in the same states as ``storedLicenseKey``.
-    public private(set) var storedCustomer: Customer?
+    /// The user of the stored license, or `nil` when no license is stored or the stored license
+    /// has no user. The user is known in the same states as ``storedLicenseKey``.
+    public private(set) var storedUser: LicenseUser?
+
+    /// The earlier name of ``storedUser``.
+    @available(*, deprecated, renamed: "storedUser")
+    public var storedCustomer: LicenseUser? { storedUser }
 
     /// The error of the latest validation or license file check-out that failed, or `nil` when the
     /// latest one succeeded.
@@ -327,9 +366,9 @@ public final class LicenseManager {
     ///
     /// A signed answer of the License API clears the error, also a refusal. The errors of the
     /// heartbeats and of the process requests are not in this property. The state shows them
-    /// through ``State/unverified(_:)`` when a lease ends. ``activate(licenseKey:customer:)``,
-    /// ``startTrial(customer:)`` and
-    /// ``importLicense(licenseKey:customer:licenseFile:latestSeenAt:)`` throw their errors and do
+    /// through ``State/unverified(_:)`` when a lease ends. ``activate(licenseKey:user:)``,
+    /// ``startTrial(user:)`` and
+    /// ``importLicense(licenseKey:user:licenseFile:latestSeenAt:)`` throw their errors and do
     /// not set the property. Each of them clears it when it succeeds, and so do ``release()`` and
     /// ``forget()``.
     public private(set) var lastError: SeatifyError?
@@ -339,8 +378,8 @@ public final class LicenseManager {
     ///
     /// The state stays ``State/unlicensed`` while the start is pending. Show the user that the trial
     /// starts when the device is online. The property becomes `false` when the trial has started,
-    /// and also when Seatify refused the trial. Call ``startTrial(customer:)`` again to get the
-    /// error of a refusal. See ``startTrial(customer:)`` for the rules of the retry.
+    /// and also when Seatify refused the trial. Call ``startTrial(user:)`` again to get the
+    /// error of a refusal. See ``startTrial(user:)`` for the rules of the retry.
     public private(set) var isTrialStartPending = false
 
     let client: LicenseClient
@@ -591,7 +630,7 @@ public final class LicenseManager {
     /// Activates a license on this device and stores the license.
     ///
     /// The manager claims the license, checks out a license file and opens the file. Then it
-    /// stores the license key, the customer and the file, and the state becomes
+    /// stores the license key, the user and the file, and the state becomes
     /// ``State/licensed(_:)``. When the check-out fails, the manager stores the license without a
     /// file and checks out a file again after `retryInterval`. When the policy counts concurrent
     /// runs, the manager spawns the process too. A spawn that answers
@@ -606,20 +645,20 @@ public final class LicenseManager {
     /// - Parameters:
     ///   - licenseKey: The license key that the user entered. The manager ignores spaces around
     ///     the key and its case.
-    ///   - customer: The person who uses the license. Pass a customer when the policy binds
-    ///     customers. The manager stores the customer and sends it again in a later claim.
+    ///   - user: The person who uses the license. Pass a user when the policy binds
+    ///     users. The manager stores the user and sends it again in a later claim.
     /// - Throws: ``SeatifyError/licenseRefused(reason:)`` when the License API refuses the claim
     ///   or the check-out. ``SeatifyError/invalidLicenseFile`` when the checked-out license file
     ///   fails a check, such as when `licenseFileAlgorithm` differs from the policy.
     ///   ``SeatifyError/storageUnavailable(status:)`` when the Keychain cannot be written. Another
     ///   ``SeatifyError`` when the License API cannot be reached or answers with an error, or the
     ///   error of the device identity.
-    public func activate(licenseKey: String, customer: Customer? = nil) async throws {
+    public func activate(licenseKey: String, user: LicenseUser? = nil) async throws {
         try await serialized { [self] in
             pendingTrialStart = nil
             let licenseKey = licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
             let sentAt = now
-            let check = try await client.claim(licenseKey: licenseKey, customer: customer)
+            let check = try await client.claim(licenseKey: licenseKey, user: user)
             anchorTime(to: check.signedAt)
             guard check.valid else {
                 throw Self.refusal(check.reason)
@@ -627,7 +666,7 @@ public final class LicenseManager {
 
             var activated = StoredLicense(
                 licenseKey: licenseKey,
-                customer: customer,
+                user: user,
                 latestSeenAt: check.signedAt,
                 licenseFile: nil
             )
@@ -665,6 +704,12 @@ public final class LicenseManager {
         startSchedule()
     }
 
+    /// The earlier name of ``activate(licenseKey:user:)``.
+    @available(*, deprecated, renamed: "activate(licenseKey:user:)")
+    public func activate(licenseKey: String, customer: LicenseUser?) async throws {
+        try await activate(licenseKey: licenseKey, user: customer)
+    }
+
     /// Starts the trial of the product on this device and stores the trial license.
     ///
     /// Call this method on the first launch, or when the user asks for a trial. The request needs
@@ -673,7 +718,7 @@ public final class LicenseManager {
     /// data therefore never gives the device a new trial.
     ///
     /// When the trial runs, the manager checks out a license file and stores the license key, the
-    /// customer and the file, as ``activate(licenseKey:customer:)`` does. The state becomes
+    /// user and the file, as ``activate(licenseKey:user:)`` does. The state becomes
     /// ``State/trial(_:)``. When the trial has ended, the manager stores the license key, and the
     /// state becomes ``State/trialEnded(_:)``. When the vendor suspended the trial, the manager
     /// stores the license key, and the state becomes ``State/refused(_:_:)``. These two cases are
@@ -685,13 +730,13 @@ public final class LicenseManager {
     /// pending. ``isTrialStartPending`` is then `true`. The manager sends the start again when the
     /// network comes back, when the application becomes active and after `retryInterval`, until
     /// Seatify answers. After ``SeatifyError/rateLimited(retryAfter:)``, the manager waits at least
-    /// `retryAfter` seconds. ``activate(licenseKey:customer:)``,
-    /// ``importLicense(licenseKey:customer:licenseFile:latestSeenAt:)``, ``release()``, ``forget()``
+    /// `retryAfter` seconds. ``activate(licenseKey:user:)``,
+    /// ``importLicense(licenseKey:user:licenseFile:latestSeenAt:)``, ``release()``, ``forget()``
     /// and ``stop()`` end a pending start. The manager does not store a pending start, so call this
     /// method again after the next launch.
     ///
-    /// - Parameter customer: The person who uses the trial, such as the email address that the
-    ///   user entered. Seatify stores the customer with the trial license when the trial starts.
+    /// - Parameter user: The person who uses the trial, such as the email address that the
+    ///   user entered. Seatify stores the user with the trial license when the trial starts.
     /// - Throws: ``SeatifyError/licenseAlreadyStored`` when the manager stores a license that is
     ///   not a trial. ``SeatifyError/licenseRefused(reason:)`` when the device has no trial and
     ///   Seatify refuses a new one, with ``LicenseReason/trialNotEnabled`` or
@@ -699,14 +744,14 @@ public final class LicenseManager {
     ///   checked-out license file fails a check. ``SeatifyError/storageUnavailable(status:)`` when
     ///   the Keychain cannot be read or written. Another ``SeatifyError`` when the License API
     ///   cannot be reached or answers with an error, or the error of the device identity.
-    public func startTrial(customer: Customer? = nil) async throws {
+    public func startTrial(user: LicenseUser? = nil) async throws {
         do {
             try await serialized { [self] in
                 pendingTrialStart = nil
                 do {
-                    try await beginTrial(customer: customer)
+                    try await beginTrial(user: user)
                 } catch {
-                    pendTrialStart(customer: customer, after: error)
+                    pendTrialStart(user: user, after: error)
                     throw error
                 }
             }
@@ -721,14 +766,20 @@ public final class LicenseManager {
         startSchedule()
     }
 
-    private func beginTrial(customer: Customer?) async throws {
+    /// The earlier name of ``startTrial(user:)``.
+    @available(*, deprecated, renamed: "startTrial(user:)")
+    public func startTrial(customer: LicenseUser?) async throws {
+        try await startTrial(user: customer)
+    }
+
+    private func beginTrial(user: LicenseUser?) async throws {
         // The application can call this method before start() has loaded the stored license.
         let current = try store.load()
         if let current, !current.trial {
             throw SeatifyError.licenseAlreadyStored
         }
         let sentAt = now
-        let start = try await client.startTrial(customer: customer)
+        let start = try await client.startTrial(user: user)
         let check = start.check
         anchorTime(to: check.signedAt)
         guard let licenseKey = start.licenseKey else {
@@ -737,7 +788,7 @@ public final class LicenseManager {
 
         var started = StoredLicense(
             licenseKey: licenseKey,
-            customer: customer ?? (current?.licenseKey == licenseKey ? current?.customer : nil),
+            user: user ?? (current?.licenseKey == licenseKey ? current?.user : nil),
             latestSeenAt: check.signedAt,
             licenseFile: nil,
             trial: true
@@ -788,13 +839,13 @@ public final class LicenseManager {
 
     // A trial start at the first launch often runs before the network is ready. Only a failure
     // that a later try can fix keeps the start pending.
-    private func pendTrialStart(customer: Customer?, after error: any Error) {
+    private func pendTrialStart(user: LicenseUser?, after error: any Error) {
         let now = now
         switch error as? SeatifyError {
         case .network, .invalidSignature:
-            pendingTrialStart = PendingTrialStart(customer: customer, retryAt: now.addingTimeInterval(retryInterval), mayRetrySooner: true)
+            pendingTrialStart = PendingTrialStart(user: user, retryAt: now.addingTimeInterval(retryInterval), mayRetrySooner: true)
         case .rateLimited(let retryAfter):
-            pendingTrialStart = PendingTrialStart(customer: customer, retryAt: now.addingTimeInterval(max(retryInterval, retryAfter ?? 0)), mayRetrySooner: false)
+            pendingTrialStart = PendingTrialStart(user: user, retryAt: now.addingTimeInterval(max(retryInterval, retryAfter ?? 0)), mayRetrySooner: false)
         default:
             pendingTrialStart = nil
         }
@@ -805,11 +856,17 @@ public final class LicenseManager {
             return
         }
         do {
-            try await beginTrial(customer: pending.customer)
+            try await beginTrial(user: pending.user)
             pendingTrialStart = nil
         } catch {
-            pendTrialStart(customer: pending.customer, after: error)
+            pendTrialStart(user: pending.user, after: error)
         }
+    }
+
+    /// The earlier name of ``importLicense(licenseKey:user:licenseFile:latestSeenAt:)``.
+    @available(*, deprecated, renamed: "importLicense(licenseKey:user:licenseFile:latestSeenAt:)")
+    public func importLicense(licenseKey: String, customer: LicenseUser?, licenseFile: String, latestSeenAt: Date? = nil) async throws {
+        try await importLicense(licenseKey: licenseKey, user: customer, licenseFile: licenseFile, latestSeenAt: latestSeenAt)
     }
 
     /// Takes over a license that this device has already claimed, such as a license that the
@@ -817,21 +874,21 @@ public final class LicenseManager {
     ///
     /// The manager opens the license file and checks it, as ``start()`` checks a stored file. The
     /// checks are the signature, the license key, the device and the clock. Then the manager stores
-    /// the license key, the customer and the file, and the state follows the file. The method sends
+    /// the license key, the user and the file, and the state follows the file. The method sends
     /// no claim, and it needs no network. The manager validates the license right after the method
     /// returns, as it does after ``start()``. When the policy requires heartbeats, the manager sends
     /// the first heartbeat before the method returns.
     ///
-    /// Use ``activate(licenseKey:customer:)`` for a new license. After an error, keep the license
-    /// that the application stores, and call ``activate(licenseKey:customer:)`` when the network is
+    /// Use ``activate(licenseKey:user:)`` for a new license. After an error, keep the license
+    /// that the application stores, and call ``activate(licenseKey:user:)`` when the network is
     /// available. A claim from a device that already holds a device slot uses the same slot.
     ///
     /// A failed import does not change the state or the stored license.
     ///
     /// - Parameters:
     ///   - licenseKey: The license key. The manager ignores spaces around the key and its case.
-    ///   - customer: The customer of the activation. Pass the customer when the policy binds
-    ///     customers. The manager sends it again in a later claim.
+    ///   - user: The user of the activation. Pass the user when the policy binds
+    ///     users. The manager sends it again in a later claim.
     ///   - licenseFile: The license file that the application stored.
     ///   - latestSeenAt: The latest time that the application has seen, or `nil` when the
     ///     application has not stored one. The manager continues from the later of this time and
@@ -844,7 +901,7 @@ public final class LicenseManager {
     ///   expired. ``SeatifyError/storageUnavailable(status:)`` when the Keychain cannot be read or
     ///   written. The error of the device identity when a file for one device cannot read the
     ///   device.
-    public func importLicense(licenseKey: String, customer: Customer? = nil, licenseFile: String, latestSeenAt: Date? = nil) async throws {
+    public func importLicense(licenseKey: String, user: LicenseUser? = nil, licenseFile: String, latestSeenAt: Date? = nil) async throws {
         try await serialized { [self] in
             pendingTrialStart = nil
             // The application can call this method before start() has loaded the stored license.
@@ -863,7 +920,7 @@ public final class LicenseManager {
 
             let imported = StoredLicense(
                 licenseKey: licenseKey,
-                customer: customer,
+                user: user,
                 latestSeenAt: check.latestSeenAt,
                 licenseFile: licenseFile,
                 heartbeatInterval: contents.heartbeat.required ? contents.heartbeat.intervalSeconds : nil,
@@ -917,7 +974,7 @@ public final class LicenseManager {
     ///
     /// A trial license stays on its device, and the License API refuses its release. The manager
     /// therefore removes a stored trial without a request. A later
-    /// ``startTrial(customer:)`` gives the same trial again.
+    /// ``startTrial(user:)`` gives the same trial again.
     ///
     /// The method does nothing when no license is stored.
     ///
@@ -1071,7 +1128,7 @@ public final class LicenseManager {
         // the device must not take its slot again.
         if check.reason == .notClaimed, check.heartbeat?.required == true {
             let sentAt = now
-            check = try await client.claim(licenseKey: licenseKey, customer: stored?.customer)
+            check = try await client.claim(licenseKey: licenseKey, user: stored?.user)
             trust(check.signedAt)
             if check.valid {
                 markClaimed(check, sentAt: sentAt)
@@ -1341,7 +1398,7 @@ public final class LicenseManager {
         let sentAt = now
         let check: LicenseCheck
         do {
-            check = try await client.claim(licenseKey: licenseKey, customer: stored?.customer)
+            check = try await client.claim(licenseKey: licenseKey, user: stored?.user)
         } catch where !Self.isStorageFailure(error) {
             lastNetworkError = Self.seatifyError(error)
             if let interval = stored?.heartbeatInterval {
@@ -1723,8 +1780,8 @@ public final class LicenseManager {
         if storedLicenseKey != shown?.licenseKey {
             storedLicenseKey = shown?.licenseKey
         }
-        if storedCustomer != shown?.customer {
-            storedCustomer = shown?.customer
+        if storedUser != shown?.user {
+            storedUser = shown?.user
         }
     }
 
@@ -1789,7 +1846,7 @@ public final class LicenseManager {
         let license = refusal.license.map {
             License(
                 licenseKey: stored.licenseKey,
-                customer: stored.customer,
+                user: stored.user,
                 id: $0.id,
                 name: $0.name,
                 status: $0.status,
@@ -1834,7 +1891,7 @@ public final class LicenseManager {
     private func endedTrial(_ license: License) -> License {
         License(
             licenseKey: license.licenseKey,
-            customer: license.customer,
+            user: license.user,
             id: license.id,
             name: license.name,
             status: .expired,
@@ -1894,7 +1951,7 @@ public final class LicenseManager {
     private func license(from contents: LicenseFileContents, check: LicenseFileCheck, stored: StoredLicense) -> License {
         License(
             licenseKey: stored.licenseKey,
-            customer: stored.customer,
+            user: stored.user,
             id: contents.license.id,
             name: contents.license.name,
             status: check.status,
@@ -1919,7 +1976,7 @@ public final class LicenseManager {
 
         return License(
             licenseKey: stored.licenseKey,
-            customer: stored.customer,
+            user: stored.user,
             id: license.id,
             name: license.name,
             status: status,

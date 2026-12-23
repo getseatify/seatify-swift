@@ -6,7 +6,7 @@ import Testing
 @MainActor
 @Suite struct LicenseManagerTests {
     static let licenseKey = LicenseFileFactory.licenseKey
-    static let customer = Customer(externalRef: "user-42", email: "anna@example.com")
+    static let user = LicenseUser(externalRef: "user-42", email: "anna@example.com")
     static let fileExpiry = Date(timeIntervalSince1970: 1_802_592_000)
 
     let server = TestServer()
@@ -45,7 +45,7 @@ import Testing
     }
 
     func storeLicense(file: String? = nil, latestSeenAt: Date = TestServer.now) throws {
-        try store.save(StoredLicense(licenseKey: Self.licenseKey, customer: Self.customer, latestSeenAt: latestSeenAt, licenseFile: file))
+        try store.save(StoredLicense(licenseKey: Self.licenseKey, user: Self.user, latestSeenAt: latestSeenAt, licenseFile: file))
     }
 
     func waitUntil(_ condition: () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
@@ -96,7 +96,7 @@ import Testing
         let license = try licensed(manager)
         #expect(transport.paths.isEmpty)
         #expect(license.licenseKey == Self.licenseKey)
-        #expect(license.customer == Self.customer)
+        #expect(license.user == Self.user)
         #expect(license.name == "ATLAS Perpetual Desktop #0016")
         #expect(license.entitlements.map(\.code) == ["API_ACCESS", "AUDIT_LOG"])
         #expect(license.verifiedAt == TestServer.now)
@@ -137,7 +137,7 @@ import Testing
         #expect(license.id == "lic00000000000001")
         #expect(license.status == .suspended)
         #expect(license.licenseKey == Self.licenseKey)
-        #expect(license.customer == Self.customer)
+        #expect(license.user == Self.user)
         #expect(license.verifiedAt == TestServer.now)
         #expect(license.licenseFileExpiresAt == nil)
     }
@@ -311,21 +311,21 @@ import Testing
     // MARK: activate
 
     @available(macOS 14, iOS 17, *)
-    @Test func anActivationStoresTheKeyTheCustomerAndTheFile() async throws {
+    @Test func anActivationStoresTheKeyTheUserAndTheFile() async throws {
         let manager = try manager()
 
-        try await manager.activate(licenseKey: "  atlas-7ab34-bamj7-sb9h4-qxjtt\n", customer: Self.customer)
+        try await manager.activate(licenseKey: "  atlas-7ab34-bamj7-sb9h4-qxjtt\n", user: Self.user)
 
         let license = try licensed(manager)
         #expect(transport.paths == ["claim", "check-out"])
         #expect(try transport.sentKeys() == [Self.licenseKey, Self.licenseKey])
         #expect(license.licenseKey == Self.licenseKey)
-        #expect(license.customer == Self.customer)
+        #expect(license.user == Self.user)
         #expect(license.verifiedAt == TestServer.now)
         #expect(license.licenseFileExpiresAt == Self.fileExpiry)
         #expect(try store.load() == StoredLicense(
             licenseKey: Self.licenseKey,
-            customer: Self.customer,
+            user: Self.user,
             latestSeenAt: TestServer.now,
             licenseFile: checkedOutFile
         ))
@@ -698,8 +698,8 @@ import Testing
 
     static let trialExpiry = LicenseClient.parseRFC3339("2027-01-29T08:00:00Z")
 
-    func storeTrial(file: String? = nil, customer: Customer? = Self.customer) throws {
-        try store.save(StoredLicense(licenseKey: Self.licenseKey, customer: customer, latestSeenAt: TestServer.now, licenseFile: file, trial: true))
+    func storeTrial(file: String? = nil, user: LicenseUser? = Self.user) throws {
+        try store.save(StoredLicense(licenseKey: Self.licenseKey, user: user, latestSeenAt: TestServer.now, licenseFile: file, trial: true))
     }
 
     @available(macOS 14, iOS 17, *)
@@ -721,23 +721,23 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
-    @Test func aTrialStartStoresTheKeyTheCustomerAndTheFile() async throws {
+    @Test func aTrialStartStoresTheKeyTheUserAndTheFile() async throws {
         let file = files.certificate(trialContents(), algorithm: .plain)
         transport.answers["start-trial"] = .body(trialStartBody(trialBody()))
         transport.answers["check-out"] = .body(checkOutBody(file))
         let manager = try manager()
 
-        try await manager.startTrial(customer: Self.customer)
+        try await manager.startTrial(user: Self.user)
 
         let license = try trial(manager)
         #expect(transport.paths == ["start-trial", "check-out"])
         #expect(license.licenseKey == Self.licenseKey)
-        #expect(license.customer == Self.customer)
+        #expect(license.user == Self.user)
         #expect(license.expiresAt == Self.trialExpiry)
         #expect(license.licenseFileExpiresAt == Self.fileExpiry)
         #expect(try store.load() == StoredLicense(
             licenseKey: Self.licenseKey,
-            customer: Self.customer,
+            user: Self.user,
             latestSeenAt: TestServer.now,
             licenseFile: file,
             trial: true
@@ -745,15 +745,15 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
-    @Test func aSecondTrialStartKeepsTheStoredCustomer() async throws {
+    @Test func aSecondTrialStartKeepsTheStoredUser() async throws {
         try storeTrial()
         transport.answers["start-trial"] = .body(trialStartBody(trialBody()))
         let manager = try manager()
 
         try await manager.startTrial()
 
-        #expect(try trial(manager).customer == Self.customer)
-        #expect(try store.load()?.customer == Self.customer)
+        #expect(try trial(manager).user == Self.user)
+        #expect(try store.load()?.user == Self.user)
         #expect(transport.paths == ["start-trial", "check-out"])
     }
 
@@ -762,7 +762,7 @@ import Testing
         transport.answers["start-trial"] = .body(trialStartBody(trialEndedBody))
         let manager = try manager()
 
-        try await manager.startTrial(customer: Self.customer)
+        try await manager.startTrial(user: Self.user)
 
         let license = try trialEnded(manager)
         #expect(license.status == .expired)
@@ -905,17 +905,17 @@ import Testing
         let file = files.certificate(algorithm: .plain)
         let manager = try manager()
 
-        try await manager.importLicense(licenseKey: "  atlas-7ab34-bamj7-sb9h4-qxjtt\n", customer: Self.customer, licenseFile: file)
+        try await manager.importLicense(licenseKey: "  atlas-7ab34-bamj7-sb9h4-qxjtt\n", user: Self.user, licenseFile: file)
 
         let license = try licensed(manager)
         #expect(transport.paths.isEmpty)
         #expect(license.licenseKey == Self.licenseKey)
-        #expect(license.customer == Self.customer)
+        #expect(license.user == Self.user)
         #expect(license.verifiedAt == TestServer.now)
         #expect(license.licenseFileExpiresAt == Self.fileExpiry)
         #expect(try store.load() == StoredLicense(
             licenseKey: Self.licenseKey,
-            customer: Self.customer,
+            user: Self.user,
             latestSeenAt: TestServer.now,
             licenseFile: file
         ))
@@ -1141,15 +1141,15 @@ import Testing
         try storeLicense()
         let manager = try manager(algorithm: nil)
         #expect(manager.storedLicenseKey == nil)
-        #expect(manager.storedCustomer == nil)
+        #expect(manager.storedUser == nil)
 
         await manager.start()
         #expect(manager.storedLicenseKey == Self.licenseKey)
-        #expect(manager.storedCustomer == Self.customer)
+        #expect(manager.storedUser == Self.user)
 
         try await manager.forget()
         #expect(manager.storedLicenseKey == nil)
-        #expect(manager.storedCustomer == nil)
+        #expect(manager.storedUser == nil)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -1160,15 +1160,15 @@ import Testing
         await manager.start()
         #expect(manager.state.refusalReason == .notClaimed)
         #expect(manager.storedLicenseKey == Self.licenseKey)
-        #expect(manager.storedCustomer == Self.customer)
+        #expect(manager.storedUser == Self.user)
 
         let licenseKey = try #require(manager.storedLicenseKey)
-        try await manager.activate(licenseKey: licenseKey, customer: manager.storedCustomer)
+        try await manager.activate(licenseKey: licenseKey, user: manager.storedUser)
 
         _ = try licensed(manager)
         #expect(transport.paths == ["validate", "claim"])
         #expect(try transport.sentKeys() == [Self.licenseKey, Self.licenseKey])
-        #expect(try store.load()?.customer == Self.customer)
+        #expect(try store.load()?.user == Self.user)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -1181,7 +1181,7 @@ import Testing
 
         #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
         #expect(manager.storedLicenseKey == Self.licenseKey)
-        #expect(manager.storedCustomer == Self.customer)
+        #expect(manager.storedUser == Self.user)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -1194,7 +1194,7 @@ import Testing
 
         _ = try trialEnded(manager)
         #expect(manager.storedLicenseKey == Self.licenseKey)
-        #expect(manager.storedCustomer == Self.customer)
+        #expect(manager.storedUser == Self.user)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -1208,7 +1208,7 @@ import Testing
 
         #expect(manager.state == .storageUnavailable(status: errSecInteractionNotAllowed))
         #expect(manager.storedLicenseKey == nil)
-        #expect(manager.storedCustomer == nil)
+        #expect(manager.storedUser == nil)
     }
 
     @available(macOS 14, iOS 17, *)
@@ -1216,12 +1216,12 @@ import Testing
         try storeLicense()
         let manager = try manager(algorithm: nil)
         await manager.start()
-        let customer = Customer(externalRef: "user-7")
+        let user = LicenseUser(externalRef: "user-7")
 
-        try await manager.activate(licenseKey: " other-key ", customer: customer)
+        try await manager.activate(licenseKey: " other-key ", user: user)
 
         #expect(manager.storedLicenseKey == "OTHER-KEY")
-        #expect(manager.storedCustomer == customer)
+        #expect(manager.storedUser == user)
     }
 
     // MARK: the last error
@@ -1447,6 +1447,10 @@ final class RoutingTransport: HTTPTransport, @unchecked Sendable {
     var delays: [String: TimeInterval] {
         get { locked { storedDelays } }
         set { locked { storedDelays = newValue } }
+    }
+
+    var requests: [URLRequest] {
+        locked { sentRequests }
     }
 
     var paths: [String] {

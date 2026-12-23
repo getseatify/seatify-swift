@@ -101,7 +101,7 @@ struct LicenseStore: Sendable {
     private struct Payload: Codable {
         static let currentVersion = 1
 
-        struct StoredCustomer: Codable {
+        struct StoredUser: Codable {
             var externalRef: String
             var email: String?
             var firstName: String?
@@ -133,7 +133,7 @@ struct LicenseStore: Sendable {
 
         var version: Int
         var licenseKey: String
-        var customer: StoredCustomer?
+        var user: StoredUser?
         var latestSeenAt: Date
         var licenseFile: String?
         var heartbeatInterval: Int?
@@ -142,7 +142,10 @@ struct LicenseStore: Sendable {
         var refusal: Refusal?
 
         enum CodingKeys: String, CodingKey, CaseIterable {
-            case version, licenseKey, customer, latestSeenAt, licenseFile, heartbeatInterval, processHeartbeatInterval, trial, refusal
+            case version, licenseKey, latestSeenAt, licenseFile, heartbeatInterval, processHeartbeatInterval, trial, refusal
+            // Version 0.2.0 stored the user under this key. The key stays the same, so each version
+            // can read the license that the other version stored.
+            case user = "customer"
         }
     }
 
@@ -150,8 +153,8 @@ struct LicenseStore: Sendable {
         let payload = Payload(
             version: Payload.currentVersion,
             licenseKey: license.licenseKey,
-            customer: license.customer.map {
-                Payload.StoredCustomer(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
+            user: license.user.map {
+                Payload.StoredUser(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
             },
             latestSeenAt: license.latestSeenAt,
             licenseFile: license.licenseFile,
@@ -202,8 +205,8 @@ struct LicenseStore: Sendable {
         }
         return StoredLicense(
             licenseKey: payload.licenseKey,
-            customer: payload.customer.map {
-                Customer(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
+            user: payload.user.map {
+                LicenseUser(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
             },
             latestSeenAt: payload.latestSeenAt,
             licenseFile: payload.licenseFile,

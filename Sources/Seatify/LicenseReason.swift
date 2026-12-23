@@ -19,7 +19,7 @@ public enum LicenseReason: Sendable, Hashable, Decodable {
     /// The policy binds devices, and the request has no device.
     case deviceRequired
 
-    /// The policy binds customers, and the claim has no customer.
+    /// The policy binds users, and the claim has no user.
     case customerRequired
 
     /// All device slots of the license are taken. The user must release another device first.

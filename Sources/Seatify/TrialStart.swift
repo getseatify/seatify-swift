@@ -1,4 +1,4 @@
-/// The answer of ``LicenseClient/startTrial(customer:device:)``.
+/// The answer of ``LicenseClient/startTrial(user:device:)``.
 ///
 /// A running trial has a valid ``check`` and a ``licenseKey``. An ended or a suspended trial also
 /// has its license key, and ``check`` gives the reason. Store the license key in both cases. The
@@ -16,13 +16,13 @@ public struct TrialStart: Sendable, Equatable {
 
 struct TrialStartRequestBody: Encodable {
     let device: LicenseRequestBody.DeviceBody
-    let customer: LicenseRequestBody.CustomerBody?
+    let user: LicenseRequestBody.UserBody?
     let app: LicenseRequestBody.AppBody?
 
-    init(device: Device, customer: Customer?, details: SystemDetails) {
+    init(device: Device, user: LicenseUser?, details: SystemDetails) {
         self.device = LicenseRequestBody.DeviceBody(device, details: details)
-        self.customer = customer.map {
-            LicenseRequestBody.CustomerBody(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
+        self.user = user.map {
+            LicenseRequestBody.UserBody(externalRef: $0.externalRef, email: $0.email, firstName: $0.firstName, lastName: $0.lastName)
         }
         self.app = LicenseRequestBody.AppBody(details)
     }

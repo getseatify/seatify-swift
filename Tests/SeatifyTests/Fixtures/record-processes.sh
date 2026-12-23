@@ -6,7 +6,7 @@
 # Copy the values from the dashboard of the local stack.
 #
 # - LICENSE_KEY is an active license of the product of PUBLISHABLE_KEY. Its policy binds devices
-#   and customers, and it allows four processes on each device.
+#   and users, and it allows four processes on each device.
 #
 #   PUBLISHABLE_KEY=sfy_pk_... SIGNING_KEY_ID=... SIGNING_PUBLIC_KEY=... LICENSE_KEY=... \
 #   ./record-processes.sh
@@ -79,7 +79,7 @@ process_body() {
     echo '{"key":"'$LICENSE_KEY'","device":'$device',"process":{"pid":"'$1'"}}'
 }
 
-send /v1/licenses/claim '{"key":"'$LICENSE_KEY'","device":'$device',"customer":{"external_ref":"scratch-swift-sdk","email":"scratch-swift-sdk@example.com"}}'
+send /v1/licenses/claim '{"key":"'$LICENSE_KEY'","device":'$device',"user":{"external_ref":"scratch-swift-sdk","email":"scratch-swift-sdk@example.com"}}'
 
 record spawn-200 /v1/processes/spawn "$(process_body 1001)"
 for pid in 1002 1003 1004; do

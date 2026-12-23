@@ -13,18 +13,12 @@ import Testing
                     let hostname: String?
                 }
 
-                struct Customer: Decodable {
-                    let external_ref: String
-                    let email: String?
-                }
-
                 struct Process: Decodable {
                     let pid: String
                 }
 
                 let key: String?
                 let device: Device
-                let customer: Customer?
                 let process: Process?
             }
 
@@ -124,7 +118,12 @@ import Testing
             let url = try #require(Bundle.module.url(forResource: recording.name, withExtension: "json", subdirectory: "Recorded"))
             let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
             let request = try #require(file["request"] as? [String: Any])
-            guard let body = request["body"], !(body is NSNull) else { return nil }
+            guard var body = request["body"] as? [String: Any] else { return nil }
+            // Some answers were recorded when the License API named the user customer. The signature
+            // does not cover the request body, so these answers still verify.
+            if let customer = body.removeValue(forKey: "customer") {
+                body["user"] = customer
+            }
             return try JSONSerialization.data(withJSONObject: body, options: .sortedKeys)
         }
 
@@ -184,7 +183,7 @@ import Testing
 
         let check = try await client.claim(
             licenseKey: recording.licenseKey,
-            customer: Customer(externalRef: "scratch-swift-sdk", email: "scratch-swift-sdk@example.com"),
+            user: LicenseUser(externalRef: "scratch-swift-sdk", email: "scratch-swift-sdk@example.com"),
             device: recording.device
         )
 
@@ -467,7 +466,7 @@ extension RecordedAnswerTests {
         let recording = try Recording.named("start-trial-200")
         let (client, _) = try recording.replay()
         let start = try await client.startTrial(
-            customer: Customer(externalRef: "scratch-swift-sdk-trial", email: "scratch-swift-sdk-trial@example.com"),
+            user: LicenseUser(externalRef: "scratch-swift-sdk-trial", email: "scratch-swift-sdk-trial@example.com"),
             device: recording.device
         )
         let againRecording = try Recording.named("start-trial-200-again")
