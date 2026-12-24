@@ -130,11 +130,13 @@ let distribution = try DistributionClient(
 )
 
 let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
-let check = try await distribution.checkForUpdate(version: version, licenseKey: licenseKey)
+let device = try? SystemDeviceIdentity().device()
+let check = try await distribution.checkForUpdate(version: version, licenseKey: licenseKey, device: device)
 
 if let artifact = check.update?.artifact {
     var request = URLRequest(url: artifact.url)
     request.setValue(licenseKey, forHTTPHeaderField: "Seatify-License-Key")
+    request.setValue(device?.fingerprint, forHTTPHeaderField: "Seatify-Device-Fingerprint")
     let (fileURL, _) = try await URLSession.shared.download(for: request)
 
     try await distribution.verify(artifact, fileAt: fileURL)
@@ -142,6 +144,8 @@ if let artifact = check.update?.artifact {
 ```
 
 Install the file only after `verify` returns. The SDK does not install updates.
+
+The device is optional. The activity of the license in the dashboard then shows the device of the update check and of the download. Pass the same device that your application claims the license with.
 
 ### Errors
 

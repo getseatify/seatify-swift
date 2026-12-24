@@ -1,6 +1,6 @@
 import Foundation
 
-/// The answer of ``DistributionClient/checkForUpdate(version:licenseKey:channel:constraint:platform:arch:filetype:)``.
+/// The answer of ``DistributionClient/checkForUpdate(version:licenseKey:device:channel:constraint:platform:arch:filetype:)``.
 ///
 /// Decide on ``valid`` first. When ``valid`` is `true` and ``update`` is `nil`, the application
 /// runs the newest version.
