@@ -97,6 +97,7 @@ The [Swift SDK](https://seatify.dev/docs/sdks/swift/) page on seatify.dev shows 
 ### Updates
 
 - ``DistributionClient``
+- ``DistributionClient/checkForUpdate(version:licenseKey:device:channel:constraint:platform:arch:filetype:)``
 - ``DistributionClient/appcastURL(version:channel:constraint:arch:filetype:)``
 - ``UpdateCheck``
 - ``Artifact``

@@ -42,6 +42,8 @@ public struct Artifact: Sendable, Equatable, Decodable {
 
     /// The download URL of the file. The Distribution API answers it with a redirect to a signed
     /// link. For a `licensed` product, send the license key in the `Seatify-License-Key` header.
+    /// To show the device in the activity of the license, also send its fingerprint in the
+    /// `Seatify-Device-Fingerprint` header.
     public let url: URL
 
     enum CodingKeys: String, CodingKey {

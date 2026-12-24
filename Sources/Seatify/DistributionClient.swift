@@ -89,6 +89,9 @@ public struct DistributionClient: Sendable {
     /// platform and the architecture. It never offers a lower version. The check does not claim
     /// the license.
     ///
+    /// The check does not name the device. To show the device in the activity of the license, use
+    /// ``checkForUpdate(version:licenseKey:device:channel:constraint:platform:arch:filetype:)``.
+    ///
     /// - Parameters:
     ///   - version: The semantic version that the application runs, such as `1.1.0` or
     ///     `1.2.0-beta.1`, without a `v` prefix.
@@ -117,6 +120,60 @@ public struct DistributionClient: Sendable {
         arch: Architecture? = .current,
         filetype: String? = nil
     ) async throws -> UpdateCheck {
+        try await checkForUpdate(
+            version: version,
+            licenseKey: licenseKey,
+            device: nil,
+            channel: channel,
+            constraint: constraint,
+            platform: platform,
+            arch: arch,
+            filetype: filetype
+        )
+    }
+
+    /// Asks which release the application should install instead of the version that it runs, and
+    /// names the device that asks.
+    ///
+    /// The check offers the newest release with a higher version that has a file for the
+    /// platform and the architecture. It never offers a lower version. The check does not claim
+    /// the license.
+    ///
+    /// - Parameters:
+    ///   - version: The semantic version that the application runs, such as `1.1.0` or
+    ///     `1.2.0-beta.1`, without a `v` prefix.
+    ///   - licenseKey: The license key of the user. A `licensed` product requires a key. Pass
+    ///     `nil` for an `open` product.
+    ///   - device: The device that the application claims the license with, such as
+    ///     `try? SystemDeviceIdentity().device()`. The activity of the license then shows the device
+    ///     when the device has an active binding on the license. The device never changes the
+    ///     answer. The check sends only the fingerprint, and it sends the fingerprint only with a
+    ///     license key. A fingerprint with characters other than printable ASCII is not sent. Pass
+    ///     `nil` to send no device.
+    ///   - channel: The channel that the check uses. The check sees this channel and every more
+    ///     stable channel. Pass `nil` to use the channel of `version`.
+    ///   - constraint: A major version, such as `2`, or a major and minor version, such as `2.1`.
+    ///     The check then offers only versions on this line.
+    ///   - platform: The platform of the file. The default is the platform of the running build.
+    ///   - arch: The architecture of the file. The default is the architecture of the running
+    ///     build. Pass `nil` for both `platform` and `arch` to match files of every platform.
+    ///   - filetype: The file type, such as `dmg` or `zip`. Use it when a release has several files
+    ///     for one platform and architecture.
+    /// - Returns: The update check. Decide on ``UpdateCheck/valid``. A refused license is not an
+    ///   error.
+    /// - Throws: A ``SeatifyError``. ``SeatifyError/invalidLicenseKey(message:)`` means that the
+    ///   key is missing or not known. ``SeatifyError/productNotFound`` means that no product has
+    ///   the product ID of the client.
+    public func checkForUpdate(
+        version: String,
+        licenseKey: String? = nil,
+        device: Device?,
+        channel: ReleaseChannel? = nil,
+        constraint: String? = nil,
+        platform: Platform? = .current,
+        arch: Architecture? = .current,
+        filetype: String? = nil
+    ) async throws -> UpdateCheck {
         let parameters = [
             ("version", version),
             ("channel", channel?.rawValue),
@@ -139,7 +196,7 @@ public struct DistributionClient: Sendable {
             .compactMap { name, value in value.map { "\(name)=\($0.addingPercentEncoding(withAllowedCharacters: allowed)!)" } }
             .joined(separator: "&")
 
-        let (body, signedAt) = try await send(components.url!, licenseKey: licenseKey, as: UpdateCheckBody.self)
+        let (body, signedAt) = try await send(components.url!, licenseKey: licenseKey, fingerprint: device?.fingerprint, as: UpdateCheckBody.self)
         return UpdateCheck(valid: body.valid, reason: body.reason, current: body.current, update: body.update, signedAt: signedAt)
     }
 
@@ -153,6 +210,11 @@ public struct DistributionClient: Sendable {
     /// and an expired license that does not use Perpetual fallback, also for an `open` product.
     /// The appcast is not signed by Seatify. Sparkle
     /// checks the file with its own EdDSA key.
+    ///
+    /// To show the device in the activity of the license, also set `Seatify-Device-Fingerprint` in
+    /// the `httpHeaders`, next to the license key. Use the fingerprint of the device that the
+    /// application claims the license with. Leave this header out when the fingerprint cannot be
+    /// read. Do not put the fingerprint in the URL.
     ///
     /// - Parameters:
     ///   - version: The semantic version that the application runs, such as `1.1.0` or
@@ -228,13 +290,26 @@ public struct DistributionClient: Sendable {
         else { throw SeatifyError.invalidArtifact }
     }
 
-    private func send<Answer: Decodable>(_ url: URL, licenseKey: String?, as: Answer.Type) async throws -> (Answer, Date) {
+    private func send<Answer: Decodable>(
+        _ url: URL,
+        licenseKey: String?,
+        fingerprint: String?,
+        as: Answer.Type
+    ) async throws -> (Answer, Date) {
         let nonce = makeNonce()
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         if let licenseKey {
             request.setValue(licenseKey, forHTTPHeaderField: "Seatify-License-Key")
+
+            // The License API trims the fingerprint of a claim. The Distribution API refuses a
+            // request with a control character in a header, and URLSession changes characters
+            // outside ASCII.
+            let fingerprint = fingerprint?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if (1...1024).contains(fingerprint.utf8.count), fingerprint.utf8.allSatisfy({ (0x20...0x7E).contains($0) }) {
+                request.setValue(fingerprint, forHTTPHeaderField: "Seatify-Device-Fingerprint")
+            }
         }
         request.setValue(signingKeyID, forHTTPHeaderField: "Seatify-Signing-Key")
         request.setValue(nonce, forHTTPHeaderField: "Seatify-Nonce")

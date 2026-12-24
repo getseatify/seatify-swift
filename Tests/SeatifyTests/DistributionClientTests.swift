@@ -34,6 +34,76 @@ import Testing
         #expect(request.value(forHTTPHeaderField: "Seatify-License-Key") == nil)
     }
 
+    @Test func aCheckWithADeviceSendsOnlyTheFingerprintAndOnlyInTheHeader() async throws {
+        let transport = server.transport(body: noUpdateBody)
+        _ = try await server.distributionClient(transport: transport).checkForUpdate(
+            version: "1.4.0",
+            licenseKey: "ATLAS-KEY",
+            device: TestServer.device
+        )
+
+        let request = try #require(transport.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Seatify-License-Key") == "ATLAS-KEY")
+        #expect(request.value(forHTTPHeaderField: "Seatify-Device-Fingerprint") == "test-fingerprint")
+        #expect(try Self.query(of: request) == "version=1.4.0&platform=\(Platform.current.rawValue)&arch=\(Architecture.current.rawValue)")
+        let headers = try #require(request.allHTTPHeaderFields)
+        #expect(!headers.values.contains { $0.contains("test-mac") })
+    }
+
+    @Test func aCheckWithoutADeviceSendsNoFingerprint() async throws {
+        let transport = server.transport(body: noUpdateBody)
+        let client = try server.distributionClient(transport: transport)
+        _ = try await client.checkForUpdate(version: "1.4.0", licenseKey: "ATLAS-KEY")
+        _ = try await client.checkForUpdate(version: "1.4.0", licenseKey: "ATLAS-KEY", device: nil)
+
+        #expect(transport.requests.count == 2)
+        for request in transport.requests {
+            #expect(request.value(forHTTPHeaderField: "Seatify-Device-Fingerprint") == nil)
+        }
+    }
+
+    @Test func aCheckWithoutALicenseKeySendsNoFingerprint() async throws {
+        let transport = server.transport(body: noUpdateBody)
+        _ = try await server.distributionClient(transport: transport).checkForUpdate(version: "1.4.0", device: TestServer.device)
+
+        let request = try #require(transport.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Seatify-Device-Fingerprint") == nil)
+    }
+
+    @Test(arguments: [
+        (" custom fingerprint\r\n", "custom fingerprint"),
+        (String(repeating: "x", count: 1024), String(repeating: "x", count: 1024)),
+    ])
+    func theFingerprintIsSentWithoutTheWhitespaceAroundIt(fingerprint: String, sent: String) async throws {
+        let transport = server.transport(body: noUpdateBody)
+        _ = try await server.distributionClient(transport: transport).checkForUpdate(
+            version: "1.4.0",
+            licenseKey: "ATLAS-KEY",
+            device: Device(fingerprint: fingerprint)
+        )
+
+        let request = try #require(transport.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Seatify-Device-Fingerprint") == sent)
+    }
+
+    @Test(arguments: [
+        "", " \n", "a\nb", "a\r\nSeatify-Nonce: b", "a\u{0}b", "a\u{7F}b", "gerät-1", "設備", String(repeating: "x", count: 1025),
+    ])
+    func aFingerprintThatNoHeaderCanCarryIsLeftOutAndTheCheckSucceeds(fingerprint: String) async throws {
+        let transport = server.transport(body: noUpdateBody)
+        let check = try await server.distributionClient(transport: transport).checkForUpdate(
+            version: "1.4.0",
+            licenseKey: "ATLAS-KEY",
+            device: Device(fingerprint: fingerprint)
+        )
+
+        #expect(check.valid)
+        let request = try #require(transport.requests.first)
+        #expect(request.value(forHTTPHeaderField: "Seatify-License-Key") == "ATLAS-KEY")
+        #expect(request.value(forHTTPHeaderField: "Seatify-Nonce") == TestServer.nonce)
+        #expect(request.value(forHTTPHeaderField: "Seatify-Device-Fingerprint") == nil)
+    }
+
     @Test func aCheckSendsEveryParameterOfTheCall() async throws {
         let transport = server.transport(body: noUpdateBody)
         _ = try await server.distributionClient(transport: transport).checkForUpdate(
