@@ -30,7 +30,7 @@ if case .licensed(let license) = licenseManager.state {
 
 The manager needs macOS 14 or iOS 17. On earlier versions, or when the application has its own license flow, ``LicenseClient`` sends one request for each endpoint.
 
-The [Swift SDK](https://seatify.dev/docs/sdks/swift/) page on seatify.dev shows each feature step by step. The [Seatify documentation](https://seatify.dev/docs/) explains licenses, policies and releases.
+The [README](https://github.com/getseatify/seatify-swift#readme) on GitHub explains each feature, and the [examples](https://github.com/getseatify/seatify-swift/tree/main/Examples) show the features in small programs. The [Seatify documentation](https://seatify.dev/docs/) explains licenses, policies and releases.
 
 ## Topics
 
