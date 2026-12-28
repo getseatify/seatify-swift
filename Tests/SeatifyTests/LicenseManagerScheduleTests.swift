@@ -906,6 +906,86 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
+    @Test(arguments: ["offline", "rateLimited"])
+    func aFailedClaimAfterALapsedLeaseIsTriedAgain(failure: String) async throws {
+        try storeLicense()
+        let manager = try manager()
+        await manager.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(270))
+        for path in ["heartbeat", "processes/heartbeat", "processes/spawn"] {
+            transport.answers[path] = .body(trackedRefusalBody("not_claimed"))
+        }
+        transport.answers["claim"] = failure == "offline" ? .offline : .status(429, headers: ["Retry-After": "900"])
+
+        clock.advance(to: Self.t0.addingTimeInterval(270))
+        await waitForSleep(until: Self.t0.addingTimeInterval(420))
+        #expect(transport.paths.dropFirst(4) == ["processes/heartbeat", "claim"])
+
+        clock.advance(to: Self.t0.addingTimeInterval(420))
+        await waitForSleep(until: Self.t0.addingTimeInterval(1_170))
+        #expect(transport.paths.count == 6)
+        #expect(manager.state == .unverified(failure == "offline" ? .network(URLError(.notConnectedToInternet)) : .rateLimited(retryAfter: 900)))
+        #expect(try store.load()?.licenseFile != nil)
+
+        transport.answers["claim"] = .body(validBody)
+        transport.answers["processes/spawn"] = .body(spawnedBody)
+        clock.advance(to: Self.t0.addingTimeInterval(1_170))
+        await waitUntil { if case .licensed = manager.state { true } else { false } }
+        #expect(transport.paths.dropFirst(6) == ["heartbeat", "claim", "processes/spawn"])
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aFailedClaimAfterAHeartbeatSendsNoProcessRequestBeforeTheNextTry() async throws {
+        try storeLicense()
+        let manager = try manager()
+        await manager.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(270))
+        for path in ["heartbeat", "processes/heartbeat", "processes/spawn"] {
+            transport.answers[path] = .body(trackedRefusalBody("not_claimed"))
+        }
+        transport.answers["claim"] = .status(429, headers: ["Retry-After": "900"])
+
+        clock.advance(to: Self.t0.addingTimeInterval(3_540))
+        await waitForSleep(until: Self.t0.addingTimeInterval(4_440))
+        #expect(transport.paths.dropFirst(4) == ["heartbeat", "claim"])
+
+        clock.advance(to: Self.t0.addingTimeInterval(4_440))
+        await waitForSleep(until: Self.t0.addingTimeInterval(5_340))
+        #expect(transport.paths.dropFirst(6) == ["heartbeat", "claim"])
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aFailedClaimAfterASpawnIsNotARefusal() async throws {
+        try storeLicense()
+        transport.answers["processes/spawn"] = .body(trackedRefusalBody("not_claimed"))
+        transport.answers["claim"] = .status(429, headers: ["Retry-After": "900"])
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(transport.paths == ["heartbeat", "processes/spawn", "claim"])
+        #expect(manager.state == .unverified(.rateLimited(retryAfter: 900)))
+        #expect(try store.load()?.licenseFile != nil)
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func theProcessIsSpawnedWhenTheNetworkComesBackAfterAFailedClaim() async throws {
+        try storeLicense()
+        let manager = try manager()
+        await manager.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(270))
+        transport.answers["processes/heartbeat"] = .body(trackedRefusalBody("not_claimed"))
+        transport.answers["claim"] = .offline
+        clock.advance(to: Self.t0.addingTimeInterval(270))
+        await waitForSleep(until: Self.t0.addingTimeInterval(420))
+
+        network.reportAvailable()
+
+        await waitForSleep(until: Self.t0.addingTimeInterval(540))
+        #expect(transport.paths.dropFirst(4) == ["processes/heartbeat", "claim", "heartbeat", "processes/spawn"])
+    }
+
+    @available(macOS 14, iOS 17, *)
     @Test func aValidationAfterALapsedLeaseClaimsAgain() async throws {
         try storeLicense(withFile: false)
         transport.answers["validate"] = .body(trackedRefusalBody("not_claimed"))
