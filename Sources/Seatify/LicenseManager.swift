@@ -1727,6 +1727,7 @@ public final class LicenseManager {
             || license.expiresAt != file.license.expiresAt
             || license.trial != file.license.trial
             || limits != file.limits
+            || check.heartbeat != file.heartbeat
             || check.entitlements.sorted { $0.code < $1.code } != file.entitlements.sorted { $0.code < $1.code }
     }
 
@@ -1810,6 +1811,8 @@ public final class LicenseManager {
             return false
         }
         stored = updated
+        // The stored license file still has the old settings. A validation replaces the file.
+        schedule.refreshAt = now
         return true
     }
 
@@ -1928,6 +1931,10 @@ public final class LicenseManager {
             let check = try contents.check(now: now, latestSeenAt: stored.latestSeenAt)
             advanceLatestSeen(to: check.latestSeenAt)
             self.stored?.trial = contents.license.trial
+            // Seatify signs the license file, so the file decides whether a lease is needed.
+            if contents.heartbeat.required {
+                self.stored?.heartbeatInterval = contents.heartbeat.intervalSeconds
+            }
             return .checked(license(from: contents, check: check, stored: stored), check)
         } catch SeatifyError.invalidLicenseFile {
             // A damaged file never passes the checks again. Only a new check-out replaces it.
