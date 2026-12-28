@@ -772,6 +772,16 @@ import Testing
     static let heartbeatContents = LicenseFileFactory.Contents(
         heartbeat: #"{"required":true,"interval_seconds":3600,"grace_seconds":1800}"#
     )
+    static let processesContents = LicenseFileFactory.Contents(
+        processHeartbeat: #"{"tracked":true,"interval_seconds":300,"grace_seconds":120}"#
+    )
+    static let noProcessesContents = LicenseFileFactory.Contents(
+        processHeartbeat: #"{"tracked":false,"interval_seconds":null,"grace_seconds":null}"#
+    )
+    static let matchingProcessesBody = matchingValidBody.replacingOccurrences(
+        of: untrackedProcess,
+        with: #""process_heartbeat":{"tracked":true,"interval_seconds":300,"grace_seconds":120}"#
+    )
 
     @discardableResult
     func storeFile(_ contents: LicenseFileFactory.Contents) throws -> String {
@@ -1271,6 +1281,127 @@ import Testing
             Issue.record("The state is \(second.state).")
             return
         }
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test(arguments: [nil, 86_400])
+    func aLicenseFileWithProcessesWithoutANetworkIsUnverified(storedInterval: Int?) async throws {
+        try store.save(StoredLicense(
+            licenseKey: LicenseFileFactory.licenseKey,
+            user: nil,
+            latestSeenAt: Self.t0,
+            licenseFile: files.certificate(Self.processesContents, algorithm: .plain),
+            processHeartbeatInterval: storedInterval
+        ))
+        transport.goOffline()
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+        #expect(try store.load()?.processHeartbeatInterval == 300)
+        await waitUntil { transport.paths.contains("validate") }
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aLicenseFileWithProcessesIsLicensedAfterASpawnAndExitsAtTheStop() async throws {
+        try storeFile(Self.processesContents)
+        transport.answers["processes/spawn"] = .body(Self.spawnedWithoutHeartbeatsBody)
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(transport.paths == ["processes/spawn"])
+        #expect(try store.load()?.processHeartbeatInterval == 300)
+        guard case .licensed = manager.state else {
+            Issue.record("The state is \(manager.state).")
+            return
+        }
+
+        await manager.stop()
+        #expect(transport.paths.last == "processes/exit")
+    }
+
+    // A license keeps its own process limit after its policy stops tracking processes. A spawn is then
+    // refused, so the limit must not make the manager wait for a lease.
+    @available(macOS 14, iOS 17, *)
+    @Test func aLicenseFileWithOnlyAProcessLimitGrantsAccessWithoutANetwork() async throws {
+        try storeFile(Self.noProcessesContents)
+        transport.goOffline()
+        let manager = try manager()
+
+        await manager.start()
+        await waitUntil { transport.paths == ["validate"] }
+
+        guard case .licensed(let license) = manager.state else {
+            Issue.record("The state is \(manager.state).")
+            return
+        }
+        #expect(license.limits.maxProcesses == 1)
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test(arguments: [true, false])
+    func theFileFollowsAPolicyThatStartsTrackingProcesses(fromAnOlderFile: Bool) async throws {
+        try storeFile(fromAnOlderFile ? LicenseFileFactory.Contents() : Self.noProcessesContents)
+        transport.answers["validate"] = .body(Self.matchingProcessesBody)
+        transport.answers["check-out"] = .body(checkOutBody(files.certificate(Self.processesContents, algorithm: .plain)))
+        transport.answers["processes/spawn"] = .body(Self.spawnedWithoutHeartbeatsBody)
+        let first = try manager()
+        await first.start()
+        await waitUntil { transport.paths == ["validate", "check-out", "processes/spawn"] }
+        await first.stop()
+
+        transport.goOffline()
+        let second = try manager()
+        await second.start()
+
+        #expect(second.state == .unverified(.network(URLError(.notConnectedToInternet))))
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func theFileFollowsAPolicyThatStopsTrackingProcesses() async throws {
+        try storeFile(Self.processesContents)
+        transport.answers["validate"] = .body(Self.matchingProcessesBody)
+        transport.answers["processes/spawn"] = .body(Self.spawnedWithoutHeartbeatsBody)
+        let first = try manager()
+        await first.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(270))
+        #expect(transport.paths == ["processes/spawn", "validate"])
+
+        transport.answers["validate"] = .body(Self.matchingValidBody)
+        transport.answers["check-out"] = .body(checkOutBody(files.certificate(Self.noProcessesContents, algorithm: .plain)))
+        transport.answers["processes/heartbeat"] = .body(refusedBody("process_tracking_not_enabled"))
+        clock.advance(to: Self.t0.addingTimeInterval(270))
+        await waitForSleep(until: Self.t0.addingTimeInterval(271))
+        clock.advance(to: Self.t0.addingTimeInterval(271))
+        await waitUntil { transport.paths.count == 5 }
+        #expect(transport.paths == ["processes/spawn", "validate", "processes/heartbeat", "validate", "check-out"])
+        await first.stop()
+
+        transport.goOffline()
+        let second = try manager()
+        await second.start()
+
+        guard case .licensed = second.state else {
+            Issue.record("The state is \(second.state).")
+            return
+        }
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aValidationThatMatchesTheProcessSettingsKeepsTheFile() async throws {
+        let file = try storeFile(Self.processesContents)
+        transport.answers["validate"] = .body(Self.matchingProcessesBody)
+        transport.answers["processes/spawn"] = .body(Self.spawnedWithoutHeartbeatsBody)
+        let manager = try manager()
+
+        await manager.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(270))
+
+        #expect(transport.paths == ["processes/spawn", "validate"])
+        #expect(try store.load()?.licenseFile == file)
     }
 
     @available(macOS 14, iOS 17, *)

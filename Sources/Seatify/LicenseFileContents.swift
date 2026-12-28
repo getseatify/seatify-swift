@@ -88,6 +88,10 @@ public struct LicenseFileContents: Sendable, Equatable, Decodable {
     /// The heartbeat settings of the policy.
     public let heartbeat: LicenseCheck.Heartbeat
 
+    /// The process settings of the policy. It is `nil` in a file from an older License API, which
+    /// does not write these settings.
+    public let processHeartbeat: LicenseCheck.ProcessHeartbeat?
+
     /// The After expiry rule and the grace period of the policy.
     public let expiration: Expiration
 

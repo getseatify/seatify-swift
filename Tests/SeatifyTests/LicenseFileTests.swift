@@ -57,6 +57,23 @@ import Testing
         #expect(!contents.license.trial)
     }
 
+    @Test func aFileShowsTheProcessSettings() throws {
+        let tracked = LicenseFileFactory.Contents(processHeartbeat: #"{"tracked":true,"interval_seconds":300,"grace_seconds":120}"#)
+        let untracked = LicenseFileFactory.Contents(processHeartbeat: #"{"tracked":false,"interval_seconds":null,"grace_seconds":null}"#)
+
+        let trackedContents = try open(factory.certificate(tracked, algorithm: .plain), algorithm: .plain)
+        let untrackedContents = try open(factory.certificate(untracked, algorithm: .plain), algorithm: .plain)
+
+        #expect(trackedContents.processHeartbeat == LicenseCheck.ProcessHeartbeat(tracked: true, intervalSeconds: 300, graceSeconds: 120))
+        #expect(untrackedContents.processHeartbeat == LicenseCheck.ProcessHeartbeat(tracked: false, intervalSeconds: nil, graceSeconds: nil))
+    }
+
+    @Test func aFileWithoutTheProcessSettingsOpens() throws {
+        let contents = try open(factory.certificate(algorithm: .plain), algorithm: .plain)
+
+        #expect(contents.processHeartbeat == nil)
+    }
+
     @Test func anEncryptedFileForTheLicenseOpensWithoutTheDevice() throws {
         let contents = try open(factory.certificate(algorithm: .encrypted), algorithm: .encrypted)
 
