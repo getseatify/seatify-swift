@@ -18,6 +18,9 @@ jobs:
       - name: Build for iOS
         run: xcodebuild build -scheme Seatify -destination "generic/platform=iOS Simulator"
 
+      - name: Build the examples
+        run: swift build --package-path Examples
+
       - name: Check for changes that break applications
         run: |
           latest_tag=$(git describe --tags --abbrev=0 2>/dev/null || true)
