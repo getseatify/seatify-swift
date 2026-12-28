@@ -769,6 +769,10 @@ import Testing
             with: #""limits":{"max_devices":6,"max_seats":null,"max_processes":1}"#
         )
 
+    static let heartbeatContents = LicenseFileFactory.Contents(
+        heartbeat: #"{"required":true,"interval_seconds":3600,"grace_seconds":1800}"#
+    )
+
     @discardableResult
     func storeFile(_ contents: LicenseFileFactory.Contents) throws -> String {
         let certificate = files.certificate(contents, algorithm: .plain)
@@ -1184,6 +1188,87 @@ import Testing
 
         guard case .licensed = manager.state else {
             Issue.record("The state is \(manager.state).")
+            return
+        }
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aLicenseFileWithHeartbeatsWithoutANetworkIsUnverified() async throws {
+        try storeFile(Self.heartbeatContents)
+        transport.goOffline()
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+        await waitUntil { transport.paths.contains("validate") }
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aLicenseFileWithHeartbeatsIsLicensedAfterAHeartbeatAndReleasedAtTheStop() async throws {
+        try storeFile(Self.heartbeatContents)
+        transport.answers["heartbeat"] = .body(Self.validWithoutProcessesBody)
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(transport.paths == ["heartbeat"])
+        #expect(try store.load()?.heartbeatInterval == 3_600)
+        guard case .licensed = manager.state else {
+            Issue.record("The state is \(manager.state).")
+            return
+        }
+
+        await manager.stop()
+        #expect(transport.paths.last == "release")
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func theFileFollowsAPolicyThatStartsRequiringHeartbeats() async throws {
+        let matchingHeartbeatBody = Self.matchingValidBody.replacingOccurrences(of: Self.noHeartbeat, with: Self.requiredHeartbeat)
+        try storeFile(LicenseFileFactory.Contents())
+        transport.answers["validate"] = .body(matchingHeartbeatBody)
+        transport.answers["check-out"] = .body(checkOutBody(files.certificate(Self.heartbeatContents, algorithm: .plain)))
+        transport.answers["heartbeat"] = .body(matchingHeartbeatBody)
+        let first = try manager()
+        await first.start()
+        await waitUntil { transport.paths == ["validate", "check-out", "heartbeat"] }
+        await first.stop()
+
+        transport.goOffline()
+        let second = try manager()
+        await second.start()
+
+        #expect(second.state == .unverified(.network(URLError(.notConnectedToInternet))))
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func theFileFollowsAPolicyThatStopsRequiringHeartbeats() async throws {
+        let matchingHeartbeatBody = Self.matchingValidBody.replacingOccurrences(of: Self.noHeartbeat, with: Self.requiredHeartbeat)
+        try storeFile(Self.heartbeatContents)
+        transport.answers["validate"] = .body(matchingHeartbeatBody)
+        transport.answers["heartbeat"] = .body(matchingHeartbeatBody)
+        let first = try manager()
+        await first.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(3_540))
+        #expect(transport.paths == ["heartbeat", "validate"])
+
+        transport.answers["validate"] = .body(Self.matchingValidBody)
+        transport.answers["heartbeat"] = .body(refusedBody("heartbeat_not_required"))
+        clock.advance(to: Self.t0.addingTimeInterval(3_540))
+        await waitForSleep(until: Self.t0.addingTimeInterval(3_541))
+        clock.advance(to: Self.t0.addingTimeInterval(3_541))
+        await waitUntil { transport.paths.count == 5 }
+        #expect(transport.paths == ["heartbeat", "validate", "heartbeat", "validate", "check-out"])
+        await first.stop()
+
+        transport.goOffline()
+        let second = try manager()
+        await second.start()
+
+        guard case .licensed = second.state else {
+            Issue.record("The state is \(second.state).")
             return
         }
     }
