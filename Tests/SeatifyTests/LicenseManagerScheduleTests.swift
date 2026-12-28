@@ -608,6 +608,23 @@ import Testing
         #expect(transport.paths.filter { $0 == "heartbeat" }.count == 2)
     }
 
+    @available(macOS 14, iOS 17, *)
+    @Test func theLeaseOfASlowClaimIsMeasuredFromTheTimeOfSending() async throws {
+        transport.answers["claim"] = .body(Self.validWithoutProcessesBody)
+        transport.answers["heartbeat"] = .status(429, headers: ["Retry-After": "7200"])
+        transport.delays["claim"] = 0.1
+        let manager = try manager(algorithm: nil)
+
+        let activation = Task { try await manager.activate(licenseKey: LicenseFileFactory.licenseKey) }
+        await waitUntil { transport.paths == ["claim"] }
+        clock.advance(to: Self.t0.addingTimeInterval(600))
+        try await activation.value
+        await waitForSleep(until: Self.t0.addingTimeInterval(4_140))
+        clock.advance(to: Self.t0.addingTimeInterval(4_140))
+
+        await waitForSleep(until: Self.t0.addingTimeInterval(5_400))
+    }
+
     // MARK: the network comes back
 
     @available(macOS 14, iOS 17, *)

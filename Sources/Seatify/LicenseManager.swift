@@ -657,7 +657,7 @@ public final class LicenseManager {
         try await serialized { [self] in
             pendingTrialStart = nil
             let licenseKey = licenseKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            let sentAt = now
+            let sentAt = clock.uptime
             let check = try await client.claim(licenseKey: licenseKey, user: user)
             anchorTime(to: check.signedAt)
             guard check.valid else {
@@ -778,7 +778,7 @@ public final class LicenseManager {
         if let current, !current.trial {
             throw SeatifyError.licenseAlreadyStored
         }
-        let sentAt = now
+        let sentAt = clock.uptime
         let start = try await client.startTrial(user: user)
         let check = start.check
         anchorTime(to: check.signedAt)
@@ -1127,7 +1127,7 @@ public final class LicenseManager {
         // application did not run. Without heartbeats, it means that the device was released, and
         // the device must not take its slot again.
         if check.reason == .notClaimed, check.heartbeat?.required == true {
-            let sentAt = now
+            let sentAt = clock.uptime
             check = try await client.claim(licenseKey: licenseKey, user: stored?.user)
             trust(check.signedAt)
             if check.valid {
@@ -1251,9 +1251,10 @@ public final class LicenseManager {
     }
 
     // The lease starts when Seatify receives the request. The time of sending is earlier, so the
-    // lease of the manager never ends after the lease on the server.
-    private static func leaseEnd(after sentAt: Date, intervalSeconds: Int?, graceSeconds: Int?) -> Date? {
-        intervalSeconds.map { sentAt.addingTimeInterval(TimeInterval($0 + (graceSeconds ?? 0))) }
+    // lease of the manager never ends after the lease on the server. The uptime measures the time
+    // since the sending, because the answer can correct the time of the manager.
+    private func leaseEnd(after sentAt: TimeInterval, intervalSeconds: Int?, graceSeconds: Int?) -> Date? {
+        intervalSeconds.map { now.addingTimeInterval(sentAt - clock.uptime + TimeInterval($0 + (graceSeconds ?? 0))) }
     }
 
     // Returns false when a refusal decided the state.
@@ -1261,7 +1262,7 @@ public final class LicenseManager {
         guard let licenseKey = stored?.licenseKey, let interval = stored?.heartbeatInterval, isDue(schedule.heartbeatAt) else {
             return true
         }
-        let sentAt = now
+        let sentAt = clock.uptime
         let check: LicenseCheck
         do {
             check = try await client.heartbeat(licenseKey: licenseKey)
@@ -1278,7 +1279,7 @@ public final class LicenseManager {
 
         if check.valid {
             schedule.heartbeatAt = beatTime(interval: stored?.heartbeatInterval ?? interval)
-            schedule.deviceLeaseEndsAt = Self.leaseEnd(after: sentAt, intervalSeconds: check.heartbeat?.intervalSeconds, graceSeconds: check.heartbeat?.graceSeconds)
+            schedule.deviceLeaseEndsAt = leaseEnd(after: sentAt, intervalSeconds: check.heartbeat?.intervalSeconds, graceSeconds: check.heartbeat?.graceSeconds)
             return true
         }
         switch check.reason {
@@ -1307,7 +1308,7 @@ public final class LicenseManager {
             return true
         }
 
-        let sentAt = now
+        let sentAt = clock.uptime
         let check: LicenseCheck
         do {
             check = try await client.processHeartbeat(licenseKey: licenseKey)
@@ -1324,7 +1325,7 @@ public final class LicenseManager {
 
         if check.valid {
             schedule.processHeartbeatAt = beatTime(interval: stored?.processHeartbeatInterval ?? interval)
-            schedule.processLeaseEndsAt = Self.leaseEnd(after: sentAt, intervalSeconds: check.processHeartbeat?.intervalSeconds, graceSeconds: check.processHeartbeat?.graceSeconds)
+            schedule.processLeaseEndsAt = leaseEnd(after: sentAt, intervalSeconds: check.processHeartbeat?.intervalSeconds, graceSeconds: check.processHeartbeat?.graceSeconds)
             return true
         }
         switch check.reason {
@@ -1350,7 +1351,7 @@ public final class LicenseManager {
         guard let licenseKey = stored?.licenseKey else {
             return false
         }
-        let sentAt = now
+        let sentAt = clock.uptime
         let check: LicenseCheck
         do {
             check = try await client.spawnProcess(licenseKey: licenseKey)
@@ -1369,7 +1370,7 @@ public final class LicenseManager {
             schedule.spawned = true
             schedule.spawnAt = nil
             schedule.processHeartbeatAt = beatTime(interval: stored?.processHeartbeatInterval ?? interval)
-            schedule.processLeaseEndsAt = Self.leaseEnd(after: sentAt, intervalSeconds: check.processHeartbeat?.intervalSeconds, graceSeconds: check.processHeartbeat?.graceSeconds)
+            schedule.processLeaseEndsAt = leaseEnd(after: sentAt, intervalSeconds: check.processHeartbeat?.intervalSeconds, graceSeconds: check.processHeartbeat?.graceSeconds)
             return true
         }
         switch check.reason {
@@ -1395,7 +1396,7 @@ public final class LicenseManager {
         guard let licenseKey = stored?.licenseKey else {
             return false
         }
-        let sentAt = now
+        let sentAt = clock.uptime
         let check: LicenseCheck
         do {
             check = try await client.claim(licenseKey: licenseKey, user: stored?.user)
@@ -1421,9 +1422,9 @@ public final class LicenseManager {
     }
 
     // A claim starts the device lease. The processes of the device ended with the old binding.
-    private func markClaimed(_ check: LicenseCheck, sentAt: Date) {
+    private func markClaimed(_ check: LicenseCheck, sentAt: TimeInterval) {
         schedule.heartbeatAt = check.heartbeat?.intervalSeconds.map { beatTime(interval: $0) }
-        schedule.deviceLeaseEndsAt = Self.leaseEnd(after: sentAt, intervalSeconds: check.heartbeat?.intervalSeconds, graceSeconds: check.heartbeat?.graceSeconds)
+        schedule.deviceLeaseEndsAt = leaseEnd(after: sentAt, intervalSeconds: check.heartbeat?.intervalSeconds, graceSeconds: check.heartbeat?.graceSeconds)
         schedule.spawned = false
         schedule.spawnAt = nil
         schedule.processLeaseEndsAt = nil

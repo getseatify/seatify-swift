@@ -426,6 +426,18 @@ import Testing
         #expect(manager.state == .loading)
     }
 
+    @available(macOS 14, iOS 17, *)
+    @Test func anActivationWithAClockThatIsBehindHasARunningLease() async throws {
+        transport.answers["claim"] = .body(LicenseManagerScheduleTests.validWithoutProcessesBody)
+        clock.now = TestServer.now.addingTimeInterval(-3 * 3_600)
+        let manager = try manager(algorithm: nil)
+
+        try await manager.activate(licenseKey: Self.licenseKey)
+
+        _ = try licensed(manager)
+        #expect(transport.paths == ["claim"])
+    }
+
     // MARK: refresh
 
     @available(macOS 14, iOS 17, *)
