@@ -1333,10 +1333,7 @@ public final class LicenseManager {
             schedule.spawned = false
             return try await spawn(interval: interval)
         case .notClaimed where check.heartbeat?.required == true:
-            guard try await claimAgain() else {
-                return false
-            }
-            return try await spawn(interval: interval, afterClaim: true)
+            return try await claimAndSpawn(interval: interval)
         case .processTrackingNotEnabled:
             schedule.spawned = false
             return true
@@ -1379,16 +1376,26 @@ public final class LicenseManager {
             try refuse(.processLimitReached)
             return false
         case .notClaimed where check.heartbeat?.required == true && !afterClaim:
-            guard try await claimAgain() else {
-                return false
-            }
-            return try await spawn(interval: interval, afterClaim: true)
+            return try await claimAndSpawn(interval: interval)
         case .processTrackingNotEnabled:
             return true
         default:
             try refuse(check.reason, check: check)
             return false
         }
+    }
+
+    // Returns false when a refusal decided the state.
+    private func claimAndSpawn(interval: Int) async throws -> Bool {
+        guard try await claimAgain() else {
+            return false
+        }
+        // Without a claim, the spawn would answer not_claimed again, and that would look like a
+        // refusal.
+        guard lastNetworkError == nil else {
+            return true
+        }
+        return try await spawn(interval: interval, afterClaim: true)
     }
 
     // Returns false when a refusal decided the state.
@@ -1402,8 +1409,12 @@ public final class LicenseManager {
             check = try await client.claim(licenseKey: licenseKey, user: stored?.user)
         } catch where !Self.isStorageFailure(error) {
             lastNetworkError = Self.seatifyError(error)
+            // The processes of the device ended with the old binding. The next heartbeat claims the
+            // license again, so the spawn waits for it.
+            schedule.spawned = false
             if let interval = stored?.heartbeatInterval {
                 scheduleRetry(\.heartbeatAt, interval: interval, after: error)
+                scheduleRetry(\.spawnAt, interval: interval, after: error)
             }
             return true
         }
