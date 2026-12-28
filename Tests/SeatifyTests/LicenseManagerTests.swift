@@ -295,6 +295,31 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
+    @Test func aDamagedStoredFileIsRemovedWithoutTheNetwork() async throws {
+        try storeLicense(file: files.certificate(algorithm: .plain) { $0.sig = "AAAA" })
+        transport.goOffline()
+        let manager = try manager()
+
+        await manager.start()
+
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+        #expect(try store.load() == StoredLicense(licenseKey: Self.licenseKey, user: Self.user, latestSeenAt: TestServer.now))
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aDamagedStoredFileIsRemovedBeforeTheValidationIsAnswered() async throws {
+        try storeLicense(file: files.certificate(algorithm: .plain) { $0.sig = "AAAA" })
+        transport.delays["validate"] = 0.2
+        let manager = try manager()
+
+        let start = Task { await manager.start() }
+        await waitUntil { transport.paths == ["validate"] }
+
+        #expect(try store.load()?.licenseFile == nil)
+        await start.value
+    }
+
+    @available(macOS 14, iOS 17, *)
     @Test func aKeychainThatCannotBeReadIsItsOwnState() async throws {
         try storeLicense(file: files.certificate(algorithm: .plain))
         keychain.failingStatus[.copy] = errSecInteractionNotAllowed

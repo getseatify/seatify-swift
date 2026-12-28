@@ -83,6 +83,26 @@ import Testing
     }
 
     @Test(arguments: [LicenseFileAlgorithm.plain, .encrypted])
+    func spacesAroundTheFingerprintAreIgnored(algorithm: LicenseFileAlgorithm) throws {
+        let certificate = factory.certificate(LicenseFileFactory.deviceContents, algorithm: algorithm, keyFingerprint: device.fingerprint)
+
+        let contents = try open(certificate, algorithm: algorithm, deviceIdentity: Device(fingerprint: "  \(device.fingerprint)\r\n"))
+
+        #expect(contents.meta.scope?.fingerprintHash == LicenseFileFactory.sha256Hex(device.fingerprint))
+    }
+
+    // The License API keeps a zero width space, although the character set of Foundation for
+    // whitespace contains it.
+    @Test(arguments: [LicenseFileAlgorithm.plain, .encrypted])
+    func aZeroWidthSpaceIsAPartOfTheFingerprint(algorithm: LicenseFileAlgorithm) throws {
+        let fingerprint = "\u{200B}device-1"
+        let contents = LicenseFileFactory.Contents(fingerprintHash: LicenseFileFactory.sha256Hex(fingerprint))
+        let certificate = factory.certificate(contents, algorithm: algorithm, keyFingerprint: fingerprint)
+
+        #expect(try open(certificate, algorithm: algorithm, deviceIdentity: Device(fingerprint: fingerprint)).meta.scope != nil)
+    }
+
+    @Test(arguments: [LicenseFileAlgorithm.plain, .encrypted])
     func anErrorOfTheIdentityReachesTheCallerForAFileForTheDevice(algorithm: LicenseFileAlgorithm) throws {
         let certificate = factory.certificate(LicenseFileFactory.deviceContents, algorithm: algorithm, keyFingerprint: device.fingerprint)
 
