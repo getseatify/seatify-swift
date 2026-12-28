@@ -70,7 +70,10 @@ public enum LicenseFile {
         var fingerprint: String?
         let readFingerprint = {
             if let fingerprint { return fingerprint }
-            let read = try deviceIdentity.device().fingerprint
+            // The License API removes white space around a fingerprint before it hashes the
+            // fingerprint. It keeps a zero width space, which the character set of Foundation contains.
+            let whitespace = CharacterSet.whitespacesAndNewlines.subtracting(CharacterSet(charactersIn: "\u{200B}"))
+            let read = try deviceIdentity.device().fingerprint.trimmingCharacters(in: whitespace)
             fingerprint = read
             return read
         }

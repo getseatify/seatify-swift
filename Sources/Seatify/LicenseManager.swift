@@ -292,6 +292,8 @@ public final class LicenseManager {
     private static let longestSleep: TimeInterval = 3_600
     // Work that is due within this time runs together with the work that is due now.
     private static let shortestSleep: TimeInterval = 1
+    // The status 429 has no signature. A wrong Retry-After must not stop the validations for good.
+    private static let longestRetryAfter: TimeInterval = 86_400
     // The application ends when the notification of the quit returns. The exit or the release gets
     // this many seconds to finish.
     private static let quitTimeout: TimeInterval = 2
@@ -438,9 +440,9 @@ public final class LicenseManager {
     ///     failed, and after the refusal ``LicenseReason/processLimitReached``. The manager also
     ///     checks out a license file again after this time when a check-out failed and no license
     ///     file is stored. The default is one hour. After ``SeatifyError/rateLimited(retryAfter:)``,
-    ///     the manager waits at least `retryAfter` seconds before the next request. When the
-    ///     network comes back, the manager immediately sends a request again that failed on the
-    ///     network.
+    ///     the manager waits at least `retryAfter` seconds before the next request, but it follows
+    ///     a `retryAfter` for at most 24 hours. When the network comes back, the manager
+    ///     immediately sends a request again that failed on the network.
     ///   - baseURL: The address of the License API.
     ///   - deviceIdentity: The source of the device that the manager sends. The default is
     ///     ``SystemDeviceIdentity``.
@@ -505,9 +507,9 @@ public final class LicenseManager {
     ///     failed, and after the refusal ``LicenseReason/processLimitReached``. The manager also
     ///     checks out a license file again after this time when a check-out failed and no license
     ///     file is stored. The default is one hour. After ``SeatifyError/rateLimited(retryAfter:)``,
-    ///     the manager waits at least `retryAfter` seconds before the next request. When the
-    ///     network comes back, the manager immediately sends a request again that failed on the
-    ///     network.
+    ///     the manager waits at least `retryAfter` seconds before the next request, but it follows
+    ///     a `retryAfter` for at most 24 hours. When the network comes back, the manager
+    ///     immediately sends a request again that failed on the network.
     ///   - baseURL: The address of the License API.
     ///   - deviceIdentity: The source of the device that the manager sends. The default is
     ///     ``SystemDeviceIdentity``.
@@ -730,7 +732,8 @@ public final class LicenseManager {
     /// pending. ``isTrialStartPending`` is then `true`. The manager sends the start again when the
     /// network comes back, when the application becomes active and after `retryInterval`, until
     /// Seatify answers. After ``SeatifyError/rateLimited(retryAfter:)``, the manager waits at least
-    /// `retryAfter` seconds. ``activate(licenseKey:user:)``,
+    /// `retryAfter` seconds, but it follows a `retryAfter` for at most 24 hours.
+    /// ``activate(licenseKey:user:)``,
     /// ``importLicense(licenseKey:user:licenseFile:latestSeenAt:)``, ``release()``, ``forget()``
     /// and ``stop()`` end a pending start. The manager does not store a pending start, so call this
     /// method again after the next launch.
@@ -845,7 +848,7 @@ public final class LicenseManager {
         case .network, .invalidSignature:
             pendingTrialStart = PendingTrialStart(user: user, retryAt: now.addingTimeInterval(retryInterval), mayRetrySooner: true)
         case .rateLimited(let retryAfter):
-            pendingTrialStart = PendingTrialStart(user: user, retryAt: now.addingTimeInterval(max(retryInterval, retryAfter ?? 0)), mayRetrySooner: false)
+            pendingTrialStart = PendingTrialStart(user: user, retryAt: now.addingTimeInterval(max(retryInterval, min(retryAfter ?? 0, Self.longestRetryAfter))), mayRetrySooner: false)
         default:
             pendingTrialStart = nil
         }
@@ -1757,7 +1760,7 @@ public final class LicenseManager {
         let now = now
         let date: Date
         if case .rateLimited(let retryAfter?) = error as? SeatifyError {
-            date = now.addingTimeInterval(max(seconds, retryAfter))
+            date = now.addingTimeInterval(max(seconds, min(retryAfter, Self.longestRetryAfter)))
         } else if let latest, latest > now {
             date = min(now.addingTimeInterval(seconds), latest)
         } else {
@@ -1928,7 +1931,10 @@ public final class LicenseManager {
             return .checked(license(from: contents, check: check, stored: stored), check)
         } catch SeatifyError.invalidLicenseFile {
             // A damaged file never passes the checks again. Only a new check-out replaces it.
-            self.stored?.licenseFile = nil
+            var repaired = stored
+            repaired.licenseFile = nil
+            self.stored = repaired
+            try? store.save(repaired)
             return .none
         } catch {
             return .failed(Self.seatifyError(error))

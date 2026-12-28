@@ -564,6 +564,50 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
+    @Test(arguments: ["4294967295", "inf"])
+    func aLongRetryAfterDoesNotKeepTheAccessAfterTheEndOfTheFile(retryAfter: String) async throws {
+        var contents = LicenseFileFactory.Contents()
+        contents.expiry = "2027-01-15T18:00:00Z"
+        try storeFile(contents)
+        transport.answers["validate"] = .status(429, headers: ["Retry-After": retryAfter])
+        let manager = try manager()
+        await manager.start()
+        await waitForSleep(until: Self.t0.addingTimeInterval(3_600))
+        guard case .licensed = manager.state else {
+            Issue.record("The state is \(manager.state).")
+            return
+        }
+
+        clock.advance(to: Self.t0.addingTimeInterval(Self.day - 60))
+        await waitForSleep(until: Self.t0.addingTimeInterval(Self.day))
+        #expect(transport.paths == ["validate"])
+        clock.advance(to: Self.t0.addingTimeInterval(Self.day))
+        await waitUntil { if case .unverified = manager.state { true } else { false } }
+
+        #expect(manager.state == .unverified(.licenseFileExpired(expiresAt: Self.t0.addingTimeInterval(36_000))))
+        #expect(transport.paths == ["validate", "validate"])
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func aLongRetryAfterDelaysATrialStartForAtMostOneDay() async throws {
+        let manager = try manager()
+        transport.answers["start-trial"] = .status(429, headers: ["Retry-After": "4294967295"])
+        await manager.start()
+        await #expect(throws: SeatifyError.rateLimited(retryAfter: 4_294_967_295)) {
+            try await manager.startTrial()
+        }
+
+        clock.advance(to: Self.t0.addingTimeInterval(Self.day - 60))
+        await waitForSleep(until: Self.t0.addingTimeInterval(Self.day))
+        #expect(transport.paths == ["start-trial"])
+        answerTrialStart()
+        clock.advance(to: Self.t0.addingTimeInterval(Self.day))
+
+        await waitUntil { !manager.isTrialStartPending }
+        #expect(transport.paths == ["start-trial", "start-trial", "check-out"])
+    }
+
+    @available(macOS 14, iOS 17, *)
     @Test func aRateLimitedHeartbeatIsSentAgainAfterRetryAfter() async throws {
         transport.answers["heartbeat"] = .status(429, headers: ["Retry-After": "7200"])
         transport.answers["validate"] = .offline
