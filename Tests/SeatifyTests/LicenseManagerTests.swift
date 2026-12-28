@@ -1014,6 +1014,32 @@ import Testing
     }
 
     @available(macOS 14, iOS 17, *)
+    @Test func anImportUnderAPolicyWithProcessesSpawns() async throws {
+        let contents = LicenseFileFactory.Contents(processHeartbeat: #"{"tracked":true,"interval_seconds":300,"grace_seconds":120}"#)
+        transport.answers["processes/spawn"] = .body(LicenseManagerScheduleTests.spawnedWithoutHeartbeatsBody)
+        let manager = try manager()
+
+        try await manager.importLicense(licenseKey: Self.licenseKey, licenseFile: files.certificate(contents, algorithm: .plain))
+
+        _ = try licensed(manager)
+        #expect(transport.paths == ["processes/spawn"])
+        #expect(try store.load()?.processHeartbeatInterval == 300)
+    }
+
+    @available(macOS 14, iOS 17, *)
+    @Test func anImportUnderAPolicyWithProcessesWithoutANetworkIsUnverified() async throws {
+        let contents = LicenseFileFactory.Contents(processHeartbeat: #"{"tracked":true,"interval_seconds":300,"grace_seconds":120}"#)
+        transport.goOffline()
+        let manager = try manager()
+
+        try await manager.importLicense(licenseKey: Self.licenseKey, licenseFile: files.certificate(contents, algorithm: .plain))
+
+        #expect(manager.state == .unverified(.network(URLError(.notConnectedToInternet))))
+        #expect(try store.load()?.licenseKey == Self.licenseKey)
+        #expect(try store.load()?.processHeartbeatInterval == 300)
+    }
+
+    @available(macOS 14, iOS 17, *)
     @Test func anImportOfAFileOfAnotherDeviceThrowsAndStoresNothing() async throws {
         let file = files.certificate(LicenseFileFactory.Contents(fingerprintHash: LicenseFileFactory.sha256Hex("other-device")), algorithm: .plain)
         let manager = try manager()

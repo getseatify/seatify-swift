@@ -20,11 +20,14 @@ struct LicenseFileFactory: Sendable {
         var gracePeriodSeconds: Int?
         var trial: Bool? = false
         var heartbeat = #"{"required":false,"interval_seconds":null,"grace_seconds":null}"#
+        // A file from an older License API does not have this field.
+        var processHeartbeat: String?
 
         var json: String {
             let scope = fingerprintHash.map { #"{"fingerprint_hash":"\#($0)"}"# } ?? "null"
             let expiresAt = licenseExpiresAt.map { #""\#($0)""# } ?? "null"
             let grace = gracePeriodSeconds.map(String.init) ?? "null"
+            let processField = processHeartbeat.map { #""process_heartbeat":\#($0),"# } ?? ""
             let trialField = trial.map { #","trial":\#($0)"# } ?? ""
             return #"""
             {"meta":{"issued":"\#(issued)","expiry":"\#(expiry)","ttl":2592000,"scope":\#(scope)},\#
@@ -32,7 +35,7 @@ struct LicenseFileFactory: Sendable {
             "expires_at":\#(expiresAt),"activated_at":"2026-01-29T01:41:17Z","status":"active","expired":false\#(trialField)},\#
             "limits":{"max_devices":6,"max_seats":null,"max_processes":1},\#
             "entitlements":[{"code":"API_ACCESS","name":"API Access"},{"code":"AUDIT_LOG","name":"Audit Log"}],\#
-            "heartbeat":\#(heartbeat),\#
+            "heartbeat":\#(heartbeat),\#(processField)\#
             "expiration":{"strategy":"\#(strategy)","grace_period_seconds":\#(grace)}}
             """#
         }

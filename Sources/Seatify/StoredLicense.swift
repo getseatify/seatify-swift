@@ -5,9 +5,10 @@ struct StoredLicense: Sendable, Equatable {
     var user: LicenseUser?
     var latestSeenAt: Date
     var licenseFile: String?
-    // A license file has the heartbeat settings of the policy, and they replace the stored interval.
-    // The file has a process limit but no process interval, so the manager stores the interval. A
-    // start from the file then knows whether to spawn without a validation.
+    // A license file has the heartbeat settings and the process settings of the policy, and they
+    // replace the stored intervals. The manager still stores the intervals, because a file from an
+    // older License API has no process settings. A validation can also show new settings before the
+    // check-out of a new file succeeds.
     var heartbeatInterval: Int? = nil
     var processHeartbeatInterval: Int? = nil
     // The License API refuses the release of a trial license, so the manager must know a trial

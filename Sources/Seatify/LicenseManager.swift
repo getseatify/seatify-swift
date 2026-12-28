@@ -927,6 +927,7 @@ public final class LicenseManager {
                 latestSeenAt: check.latestSeenAt,
                 licenseFile: licenseFile,
                 heartbeatInterval: contents.heartbeat.required ? contents.heartbeat.intervalSeconds : nil,
+                processHeartbeatInterval: contents.processHeartbeat?.tracked == true ? contents.processHeartbeat?.intervalSeconds : nil,
                 trial: contents.license.trial
             )
             try store.save(imported)
@@ -1722,7 +1723,13 @@ public final class LicenseManager {
         guard let license = check.license, let limits = check.limits else {
             return true
         }
-        return license.id != file.license.id
+        // An older License API writes no process settings into the file. A new file can have them only
+        // when the policy tracks processes, so a file without them is otherwise kept.
+        let hasNewProcessSettings = file.processHeartbeat == nil
+            ? check.processHeartbeat?.tracked == true
+            : check.processHeartbeat != file.processHeartbeat
+        return hasNewProcessSettings
+            || license.id != file.license.id
             || license.name != file.license.name
             || license.expiresAt != file.license.expiresAt
             || license.trial != file.license.trial
@@ -1934,6 +1941,9 @@ public final class LicenseManager {
             // Seatify signs the license file, so the file decides whether a lease is needed.
             if contents.heartbeat.required {
                 self.stored?.heartbeatInterval = contents.heartbeat.intervalSeconds
+            }
+            if let processHeartbeat = contents.processHeartbeat, processHeartbeat.tracked {
+                self.stored?.processHeartbeatInterval = processHeartbeat.intervalSeconds
             }
             return .checked(license(from: contents, check: check, stored: stored), check)
         } catch SeatifyError.invalidLicenseFile {
