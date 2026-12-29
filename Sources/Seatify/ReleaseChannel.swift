@@ -1,7 +1,7 @@
 /// The channel of a release.
 ///
-/// An update check sees its channel and every more stable channel. The ``dev`` channel sees only
-/// ``dev`` releases.
+/// An update check covers its channel and every more stable channel. The ``dev`` channel contains
+/// only ``dev`` releases.
 public enum ReleaseChannel: Sendable, Hashable, Decodable {
     /// Releases without a pre-release part, such as `2.1.0`.
     case stable
@@ -18,12 +18,12 @@ public enum ReleaseChannel: Sendable, Hashable, Decodable {
     /// Every other pre-release, such as `2.1.0-nightly.5`.
     case dev
 
-    /// A channel that this version of the SDK does not know. The associated value is the channel
-    /// as the Distribution API sent it.
+    /// A channel that is not in this version of the SDK. The associated value is the channel as
+    /// the Distribution API sent it.
     case unknown(String)
 
-    /// Creates the case of a channel as the Distribution API sends it. A channel that this version
-    /// of the SDK does not know becomes ``unknown(_:)``.
+    /// Creates the case of a channel as the Distribution API sends it. A channel that is not in
+    /// this version of the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "stable": self = .stable

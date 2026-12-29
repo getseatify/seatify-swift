@@ -15,7 +15,7 @@ public enum Architecture: Sendable, Hashable, Decodable {
     /// A build that runs on more than one architecture, such as a universal macOS application.
     case universal
 
-    /// An architecture that this version of the SDK does not know. The associated value is the
+    /// An architecture that is not in this version of the SDK. The associated value is the
     /// architecture as the Distribution API sent it.
     case unknown(String)
 
@@ -30,7 +30,7 @@ public enum Architecture: Sendable, Hashable, Decodable {
     }
 
     /// Creates the case of an architecture as the Distribution API sends it. An architecture that
-    /// this version of the SDK does not know becomes ``unknown(_:)``.
+    /// is not in this version of the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "amd64": self = .amd64

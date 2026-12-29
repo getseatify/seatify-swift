@@ -3,7 +3,7 @@ import Foundation
 /// An error that a Seatify client throws.
 ///
 /// Only a 2xx answer with a valid signature grants access. Every other case means that the
-/// application must not trust the answer.
+/// application must not use the answer.
 ///
 /// A later version of the SDK can add an error. Add `@unknown default` to a `switch` that lists
 /// every error.
@@ -99,7 +99,7 @@ public enum SeatifyError: Error, Sendable, Equatable {
     case licenseFileExpired(expiresAt: Date)
 
     /// The clock of the device shows a time that is earlier than a time that the application has
-    /// already seen. `latestSeenAt` is that time.
+    /// already read. `latestSeenAt` is that time.
     ///
     /// A clock that is set back must not make an old license file valid again. Do not use the
     /// file until the clock is correct or the License API can be reached.

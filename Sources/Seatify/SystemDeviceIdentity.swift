@@ -10,9 +10,9 @@ import SystemConfiguration
 /// On macOS, the fingerprint is the SHA-256 in lower-case hex of `IOPlatformUUID`, which is the
 /// hardware UUID of the Mac. The fingerprint stays the same when the application is reinstalled
 /// and when macOS is updated. Every application that uses the SDK on one Mac sends the same
-/// fingerprint, so all products of a vendor see one device. The SDK sends no hostname unless the
-/// application passes `includesHostname: true`. The hostname is then the computer name from the
-/// Sharing settings. The computer name often contains the name of the user, such as
+/// fingerprint, so the device is the same for all products of a vendor. The SDK sends no hostname
+/// unless the application passes `includesHostname: true`. The hostname is then the computer name
+/// from the Sharing settings. The computer name often contains the name of the user, such as
 /// "Anna's MacBook Pro".
 ///
 /// On iOS, the fingerprint is a random UUID. The SDK stores the UUID in the Keychain the first

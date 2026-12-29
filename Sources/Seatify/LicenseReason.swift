@@ -56,12 +56,12 @@ public enum LicenseReason: Sendable, Hashable, Decodable {
     /// The license is a trial license. The device of a trial license cannot be released.
     case releaseNotAllowed
 
-    /// A reason that this version of the SDK does not know. The associated value is the reason as
-    /// the API sent it.
+    /// A reason that is not in this version of the SDK. The associated value is the reason as the
+    /// API sent it.
     case unknown(String)
 
-    /// Creates the case of a reason as the API sends it. A reason that this version of
-    /// the SDK does not know becomes ``unknown(_:)``.
+    /// Creates the case of a reason as the API sends it. A reason that is not in this version of
+    /// the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "license_not_found": self = .licenseNotFound

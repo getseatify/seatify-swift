@@ -18,8 +18,8 @@ public enum Platform: Sendable, Hashable, Decodable {
     /// FreeBSD.
     case freebsd
 
-    /// A platform that this version of the SDK does not know. The associated value is the
-    /// platform as the Distribution API sent it.
+    /// A platform that is not in this version of the SDK. The associated value is the platform as
+    /// the Distribution API sent it.
     case unknown(String)
 
     /// The platform of the running build. A Mac Catalyst application is ``darwin``.
@@ -31,8 +31,8 @@ public enum Platform: Sendable, Hashable, Decodable {
         #endif
     }
 
-    /// Creates the case of a platform as the Distribution API sends it. A platform that this
-    /// version of the SDK does not know becomes ``unknown(_:)``.
+    /// Creates the case of a platform as the Distribution API sends it. A platform that is not in
+    /// this version of the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "darwin": self = .darwin

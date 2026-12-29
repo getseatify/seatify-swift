@@ -1,4 +1,4 @@
-/// The After expiry rule of a policy. The rule decides whether an expired license can still be
+/// The After expiry rule of a policy. The rule defines whether an expired license can still be
 /// used.
 public enum ExpirationStrategy: Sendable, Hashable, Decodable {
     /// An expired license cannot be used.
@@ -11,12 +11,12 @@ public enum ExpirationStrategy: Sendable, Hashable, Decodable {
     /// it expired.
     case perpetualFallback
 
-    /// A rule that this version of the SDK does not know. The associated value is the rule as the
+    /// A rule that is not in this version of the SDK. The associated value is the rule as the
     /// License API sent it. The SDK handles an unknown rule like ``expire``.
     case unknown(String)
 
-    /// Creates the case of a rule as the License API sends it. A rule that this version of the SDK
-    /// does not know becomes ``unknown(_:)``.
+    /// Creates the case of a rule as the License API sends it. A rule that is not in this version
+    /// of the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "expire": self = .expire

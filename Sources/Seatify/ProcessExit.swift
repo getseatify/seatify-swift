@@ -12,7 +12,7 @@ public struct ProcessExit: Sendable, Equatable {
     public let reason: LicenseReason?
 
     /// The date that the License API signed the answer. You can store it as the latest time that
-    /// the application has seen.
+    /// the application has read.
     public let signedAt: Date
 }
 

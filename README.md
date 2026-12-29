@@ -71,7 +71,7 @@ The [SwiftUI application](Examples/SwiftUIApp) shows the manager in an `App`.
 | `productID` | The ID of the product. The manager stores the license of each product in its own Keychain item. |
 | `publishableKey` | The publishable key of the product. |
 | `signingKeyID` | The key that Seatify signs the answers with. Use your newest key. |
-| `signingKeys` | The public keys that your application trusts. Each key ID maps to an Ed25519 public key in Base64. After you rotate keys, keep the old key, because a license file stays signed with the key that signed it. See [Rotate signing keys](https://seatify.dev/docs/guides/signatures/rotate-signing-keys/). |
+| `signingKeys` | The public keys that your application accepts. Each key ID maps to an Ed25519 public key in Base64. After you rotate keys, keep the old key, because a license file stays signed with the key that signed it. See [Rotate signing keys](https://seatify.dev/docs/guides/signatures/rotate-signing-keys/). |
 | `licenseFileAlgorithm` | `.encrypted` if the policy encrypts license files, and `.plain` if it does not. Pass `nil` if the policy does not allow [offline validation](https://seatify.dev/docs/concepts/policies/#offline-validation). The manager then checks out no license file. Use the same setting for license files in every policy of the product, the trial policy included. |
 | `refreshInterval` | Optional. The number of seconds between two validations while your application runs. The default is seven days. |
 | `retryInterval` | Optional. The number of seconds that the manager waits before it tries a failed validation again. The default is one hour. |
@@ -101,7 +101,7 @@ After the error `rateLimited`, the manager waits at least `retryAfter` seconds b
 
 ### Show the state
 
-`state` decides what your application shows. Only `licensed` and `trial` grant access:
+Use `state` to choose what your application shows. Only `licensed` and `trial` grant access:
 
 ```swift
 switch licenseManager.state {
@@ -210,7 +210,7 @@ if licenseManager.state == .unlicensed {
 
 The import opens the license file and checks it. Then the manager stores the license key, the user and the file, and the state follows the file. The import needs no network. The manager validates the license right after the import. The manager must have a `licenseFileAlgorithm`.
 
-If your application stored the latest time that it has seen, pass it in `latestSeenAt`.
+If your application stored the latest time that it has read, pass it in `latestSeenAt`.
 
 The import throws when the file fails a check, when the file has expired, or when the clock of the device is earlier than `latestSeenAt`. It throws `licenseRefused` with the reason `expired` when the file shows that the license has expired. It throws `licenseAlreadyStored` when the manager already stores a license. A failed import does not change the state or the stored license. Keep the old license, and activate it when the network is available.
 
@@ -322,7 +322,7 @@ If your application already sends another fingerprint, pass that value as `Devic
 
 ## Device details
 
-The SDK sends details about the device and your application. The dashboard shows them on the device. The parameter `deviceDetails` decides which details the SDK sends:
+The SDK sends details about the device and your application. The dashboard shows them on the device. The SDK sends the details that are listed in the parameter `deviceDetails`:
 
 | Option | Default | Details |
 | --- | --- | --- |
@@ -500,7 +500,7 @@ The address names the architecture of the running build. A `universal` file serv
 
 A `licensed` product needs the license key for every check. Send the key in the `Seatify-License-Key` header. Sparkle sends the same headers when it downloads the file. An `open` product works without the key.
 
-Send the key only while the state of the license manager is `licensed` or `trial`, and remove the header in every other state. The Distribution API refuses a key that it does not know. It also refuses a suspended license, and an expired license that does not use Perpetual fallback. It refuses these keys also for an `open` product, and the check then fails.
+Send the key only while the state of the license manager is `licensed` or `trial`, and remove the header in every other state. The Distribution API refuses an unknown key. It also refuses a suspended license, and an expired license that does not use Perpetual fallback. It refuses these keys also for an `open` product, and the check then fails.
 
 [Updater.swift](Examples/SparkleApp/Updater.swift) follows the state with `stateUpdates` and sets the headers. It starts the updater after the first state that is not `loading`, so the first check already has the key. In an application with SwiftUI, `withObservationTracking` can follow `state` instead.
 
@@ -530,7 +530,7 @@ The description of each error is written for developers. Show your users your ow
 | `fingerprintUnavailable` | The SDK cannot read the fingerprint. On iOS, the device has not been unlocked since it started. |
 | `invalidLicenseFile` | The license file failed a check. It is changed, or it is for another license or another device. |
 | `licenseFileExpired` | The license file has expired. The next check-out gives a new file. |
-| `clockMovedBack` | The clock of the device is earlier than a time that your application has already seen. |
+| `clockMovedBack` | The clock of the device is earlier than a time that your application has already read. |
 | `invalidArtifact` | The downloaded file is not the file of the artifact. Delete the file. |
 | `storageUnavailable` | The license manager cannot read or write the Keychain. `status` is the status of the Keychain. |
 | `licenseRefused` | The License API refused the activation or the release of the license manager. `reason` says why. |
