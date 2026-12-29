@@ -112,8 +112,8 @@ public struct LicenseCheck: Sendable, Equatable {
         public let graceSeconds: Int?
     }
 
-    /// `true` when the application can use the license. The application must decide on this
-    /// value.
+    /// `true` when the application can use the license. The application must use this value to
+    /// allow or refuse access.
     public let valid: Bool
 
     /// The status of the license, or `nil` when no license has the key.
@@ -152,7 +152,7 @@ public struct LicenseCheck: Sendable, Equatable {
     public let processHeartbeat: ProcessHeartbeat?
 
     /// The date that the License API signed the answer. You can store it as the latest time that
-    /// the application has seen.
+    /// the application has read.
     public let signedAt: Date
 }
 

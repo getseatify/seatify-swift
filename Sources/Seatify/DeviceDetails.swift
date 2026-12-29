@@ -1,7 +1,7 @@
 /// The details that the SDK sends about the device and the application.
 ///
-/// The Seatify dashboard shows the details on the device, and it counts the devices for each version
-/// of your application. The details decide nothing about the license.
+/// The Seatify dashboard shows the details on the device, and it counts the devices for each
+/// version of your application. The details have no effect on the license.
 ///
 /// The SDK sends ``platform`` and ``application`` by default. Pass an empty set to send no details:
 ///

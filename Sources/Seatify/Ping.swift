@@ -18,7 +18,7 @@ public struct Ping: Sendable, Equatable {
     public let product: Product
 
     /// The date that the License API signed the answer. You can store it as the latest time that
-    /// the application has seen.
+    /// the application has read.
     public let signedAt: Date
 }
 

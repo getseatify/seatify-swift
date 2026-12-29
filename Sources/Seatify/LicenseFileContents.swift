@@ -63,7 +63,7 @@ public struct LicenseFileContents: Sendable, Equatable, Decodable {
         public let trial: Bool
     }
 
-    /// The rules that decide what happens after the expiry date of the license.
+    /// The rules that define what happens after the expiry date of the license.
     public struct Expiration: Sendable, Equatable, Decodable {
         /// The After expiry rule of the policy.
         public let strategy: ExpirationStrategy
@@ -103,7 +103,7 @@ public struct LicenseFileContents: Sendable, Equatable, Decodable {
     ///
     /// - Parameters:
     ///   - now: The time of the clock of the device.
-    ///   - latestSeenAt: The latest time that the application has seen, or `nil` when the
+    ///   - latestSeenAt: The latest time that the application has read, or `nil` when the
     ///     application has stored no time yet.
     ///   - maximumClockSkew: The number of seconds that `now` can be earlier than `latestSeenAt` or
     ///     the issue time of the file. The clock of a device is often a few seconds behind the

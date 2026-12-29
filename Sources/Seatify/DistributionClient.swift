@@ -97,7 +97,7 @@ public struct DistributionClient: Sendable {
     ///     `1.2.0-beta.1`, without a `v` prefix.
     ///   - licenseKey: The license key of the user. A `licensed` product requires a key. Pass
     ///     `nil` for an `open` product.
-    ///   - channel: The channel that the check uses. The check sees this channel and every more
+    ///   - channel: The channel that the check uses. The check covers this channel and every more
     ///     stable channel. Pass `nil` to use the channel of `version`.
     ///   - constraint: A major version, such as `2`, or a major and minor version, such as `2.1`.
     ///     The check then offers only versions on this line.
@@ -150,7 +150,7 @@ public struct DistributionClient: Sendable {
     ///     answer. The check sends only the fingerprint, and it sends the fingerprint only with a
     ///     license key. A fingerprint with characters other than printable ASCII is not sent. Pass
     ///     `nil` to send no device.
-    ///   - channel: The channel that the check uses. The check sees this channel and every more
+    ///   - channel: The channel that the check uses. The check covers this channel and every more
     ///     stable channel. Pass `nil` to use the channel of `version`.
     ///   - constraint: A major version, such as `2`, or a major and minor version, such as `2.1`.
     ///     The check then offers only versions on this line.
@@ -205,11 +205,10 @@ public struct DistributionClient: Sendable {
     /// The method sends no request. Return the address from `feedURLString(for:)` of the Sparkle
     /// updater delegate. For a `licensed` product, put the license key in the `httpHeaders` of the
     /// updater under `Seatify-License-Key`. Set the header only while the state of the
-    /// ``LicenseManager`` is `licensed` or `trial`, and remove the header in every other state. The
-    /// Distribution API refuses a key that it does not know. It also refuses a suspended license,
-    /// and an expired license that does not use Perpetual fallback, also for an `open` product.
-    /// The appcast is not signed by Seatify. Sparkle
-    /// checks the file with its own EdDSA key.
+    /// ``LicenseManager`` is `licensed` or `trial`, and remove the header in every other state.
+    /// The Distribution API refuses an unknown key. It also refuses a suspended license, and an
+    /// expired license that does not use Perpetual fallback, also for an `open` product. The
+    /// appcast is not signed by Seatify. Sparkle checks the file with its own EdDSA key.
     ///
     /// To show the device in the activity of the license, also set `Seatify-Device-Fingerprint` in
     /// the `httpHeaders`, next to the license key. Use the fingerprint of the device that the
@@ -220,8 +219,9 @@ public struct DistributionClient: Sendable {
     ///   - version: The semantic version that the application runs, such as `1.1.0` or
     ///     `1.2.0-beta.1`, without a `v` prefix. The appcast then follows the channel of this
     ///     version. Pass `nil` to get the newest release of the channel.
-    ///   - channel: The channel of the appcast. The appcast sees this channel and every more stable
-    ///     channel. Pass `nil` to use the channel of `version`, or `stable` without a version.
+    ///   - channel: The channel of the appcast. The appcast covers this channel and every more
+    ///     stable channel. Pass `nil` to use the channel of `version`, or `stable` without a
+    ///     version.
     ///   - constraint: A major version, such as `2`, or a major and minor version, such as `2.1`.
     ///     The appcast then offers only versions on this line.
     ///   - arch: The architecture of the file. The default is the architecture of the running

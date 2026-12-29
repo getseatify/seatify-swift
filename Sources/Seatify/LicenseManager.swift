@@ -37,8 +37,8 @@ import UIKit
 /// the process of this copy of the application and sends process heartbeats. A device lease that
 /// ended is claimed again.
 ///
-/// The manager uses its own time for every decision. This time continues from the latest time
-/// that the manager has seen, so a clock that is set back does not make an old license file valid
+/// The manager uses its own time for every check. This time continues from the latest time that
+/// the manager has read, so a clock that is set back does not make an old license file valid
 /// again.
 ///
 /// The manager also runs the work that is due when the application becomes active and, on macOS,
@@ -121,11 +121,11 @@ public final class LicenseManager {
         /// A license is stored, but neither the License API nor a license file confirmed it.
         ///
         /// The error says why. ``SeatifyError/network(_:)`` means that the License API cannot be
-        /// reached and that no license file is stored. ``SeatifyError/licenseFileExpired(expiresAt:)``
-        /// means that the stored license file has expired. ``SeatifyError/clockMovedBack(latestSeenAt:)``
-        /// means that the clock of the device is wrong. Ask the user to connect to the internet,
-        /// and call ``LicenseManager/refresh()``. Your application decides whether it runs in this
-        /// state.
+        /// reached and that no license file is stored.
+        /// ``SeatifyError/licenseFileExpired(expiresAt:)`` means that the stored license file has
+        /// expired. ``SeatifyError/clockMovedBack(latestSeenAt:)`` means that the clock of the
+        /// device is wrong. Ask the user to connect to the internet, and call
+        /// ``LicenseManager/refresh()``. You choose whether your application runs in this state.
         ///
         /// Under a policy that requires heartbeats or counts concurrent runs, the state is also
         /// unverified when the License API has not confirmed the lease of this device or of this
@@ -430,12 +430,12 @@ public final class LicenseManager {
     ///     file.
     ///   - refreshInterval: The number of seconds after which the manager validates the license
     ///     again. The default is seven days. The manager also validates the license when a quarter
-    ///     of the lifetime of the stored license file is left, at the expiry date of the license and
-    ///     at the end of its grace period. Without a license file, the manager does not know the
-    ///     length of the grace period, so it validates the license after each `retryInterval` of
-    ///     the grace period. A validation checks out a new license file when the stored file is
-    ///     older than `refreshInterval`, when a quarter of its lifetime is left, or when the license
-    ///     has changed since the check-out.
+    ///     of the lifetime of the stored license file is left, at the expiry date of the license
+    ///     and at the end of its grace period. Without a license file, the manager does not have
+    ///     the length of the grace period, so it validates the license after each `retryInterval`
+    ///     of the grace period. A validation checks out a new license file when the stored file is
+    ///     older than `refreshInterval`, when a quarter of its lifetime is left, or when the
+    ///     license has changed since the check-out.
     ///   - retryInterval: The number of seconds that the manager waits after a validation that
     ///     failed, and after the refusal ``LicenseReason/processLimitReached``. The manager also
     ///     checks out a license file again after this time when a check-out failed and no license
@@ -497,12 +497,12 @@ public final class LicenseManager {
     ///     file.
     ///   - refreshInterval: The number of seconds after which the manager validates the license
     ///     again. The default is seven days. The manager also validates the license when a quarter
-    ///     of the lifetime of the stored license file is left, at the expiry date of the license and
-    ///     at the end of its grace period. Without a license file, the manager does not know the
-    ///     length of the grace period, so it validates the license after each `retryInterval` of
-    ///     the grace period. A validation checks out a new license file when the stored file is
-    ///     older than `refreshInterval`, when a quarter of its lifetime is left, or when the license
-    ///     has changed since the check-out.
+    ///     of the lifetime of the stored license file is left, at the expiry date of the license
+    ///     and at the end of its grace period. Without a license file, the manager does not have
+    ///     the length of the grace period, so it validates the license after each `retryInterval`
+    ///     of the grace period. A validation checks out a new license file when the stored file is
+    ///     older than `refreshInterval`, when a quarter of its lifetime is left, or when the
+    ///     license has changed since the check-out.
     ///   - retryInterval: The number of seconds that the manager waits after a validation that
     ///     failed, and after the refusal ``LicenseReason/processLimitReached``. The manager also
     ///     checks out a license file again after this time when a check-out failed and no license
@@ -583,7 +583,7 @@ public final class LicenseManager {
         return URLSession(configuration: configuration)
     }
 
-    /// Loads the stored license and decides the state.
+    /// Loads the stored license and sets the state.
     ///
     /// The manager checks the stored license file first. A valid file grants access without
     /// waiting for the network, and the manager validates the license right after the method
@@ -893,7 +893,7 @@ public final class LicenseManager {
     ///   - user: The user of the activation. Pass the user when the policy binds
     ///     users. The manager sends it again in a later claim.
     ///   - licenseFile: The license file that the application stored.
-    ///   - latestSeenAt: The latest time that the application has seen, or `nil` when the
+    ///   - latestSeenAt: The latest time that the application has read, or `nil` when the
     ///     application has not stored one. The manager continues from the later of this time and
     ///     the issue time of the file.
     /// - Throws: ``SeatifyError/licenseAlreadyStored`` when the manager already stores a license.

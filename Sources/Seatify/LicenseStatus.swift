@@ -1,7 +1,7 @@
 /// The status of a license.
 ///
-/// The status is the state of the license. It does not decide whether the application can use the
-/// license. Decide on ``LicenseCheck/valid``, and show the status to the user.
+/// The status is the state of the license. The status alone does not show whether the application
+/// can use the license. Decide on ``LicenseCheck/valid``, and show the status to the user.
 public enum LicenseStatus: Sendable, Hashable, Decodable {
     /// The license can be used, and its expiry date has not passed.
     case active
@@ -16,12 +16,12 @@ public enum LicenseStatus: Sendable, Hashable, Decodable {
     /// The vendor suspended the license.
     case suspended
 
-    /// A status that this version of the SDK does not know. The associated value is the status as
-    /// the License API sent it.
+    /// A status that is not in this version of the SDK. The associated value is the status as the
+    /// License API sent it.
     case unknown(String)
 
-    /// Creates the case of a status as the License API sends it. A status that this version of
-    /// the SDK does not know becomes ``unknown(_:)``.
+    /// Creates the case of a status as the License API sends it. A status that is not in this
+    /// version of the SDK becomes ``unknown(_:)``.
     public init(rawValue: String) {
         switch rawValue {
         case "active": self = .active
